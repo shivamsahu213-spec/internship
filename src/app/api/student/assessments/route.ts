@@ -32,7 +32,7 @@ export async function GET() {
     .eq("is_current", true)
     .maybeSingle();
 
-  let allowedModuleIds = new Set<string>();
+  const allowedModuleIds = new Set<string>();
   if (currentVer) {
     const { data: activeMonths } = await admin
       .from("curriculum_months")

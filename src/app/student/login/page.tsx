@@ -10,24 +10,41 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/config";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useDemoStore } from "@/lib/demo-store";
 import { toast } from "sonner";
 
 export default function StudentLoginPage() {
   const router = useRouter();
   const { setActiveStudentId } = useDemoStore();
-  const [email, setEmail] = useState("aarav.demo@student.example.edu");
-  const [password, setPassword] = useState("demo-preview");
+  const [email, setEmail] = useState(isDemoMode() ? "aarav.demo@student.example.edu" : "");
+  const [password, setPassword] = useState(isDemoMode() ? "demo-preview" : "");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isDemoMode()) {
-      toast.error("Supabase Authentication is required in Production Mode.");
+    if (isDemoMode()) {
+      setActiveStudentId("stu-aarav");
+      toast.success("Entered Student Demo Workspace.");
+      router.push("/student/dashboard");
       return;
     }
-    setActiveStudentId("stu-aarav");
-    toast.success("Entered Student Demo Workspace (Aarav Kulkarni).");
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      toast.error("Supabase Auth is not configured.");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Signed in successfully.");
     router.push("/student/dashboard");
+    router.refresh();
   };
 
   return (
@@ -39,7 +56,7 @@ export default function StudentLoginPage() {
             <BrandLogo />
             <div>
               <CardTitle className="text-xl">Student Portal Sign In</CardTitle>
-              <CardDescription>Access your 6-month roadmap, assessments, and live projects.</CardDescription>
+              <CardDescription>Access your application status, roadmap, assessments, and projects.</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -49,18 +66,23 @@ export default function StudentLoginPage() {
                 <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Password</Label>
+                  <Link href="/auth/forgot-password" className="text-[11px] font-medium text-indigo-600 hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
                 <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              <Button type="submit" variant="primary" className="w-full" size="lg">
-                Sign In <ArrowRight className="h-4 w-4" />
+              <Button type="submit" variant="primary" className="w-full" size="lg" disabled={loading}>
+                {loading ? "Signing in..." : "Sign In"} <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
 
             {isDemoMode() && (
               <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800 space-y-1">
-                <p className="font-semibold flex items-center gap-1"><FlaskConical className="h-3.5 w-3.5" /> Demo Mode Shortcut Active</p>
-                <p>Clicking Sign In enters Aarav Kulkarni&apos;s fictional workspace. Disabled automatically in Production Mode.</p>
+                <p className="font-semibold flex items-center gap-1"><FlaskConical className="h-3.5 w-3.5" /> Demo Mode Active</p>
+                <p>Disabled automatically when APP_MODE=production.</p>
               </div>
             )}
 
@@ -71,7 +93,7 @@ export default function StudentLoginPage() {
               </Link>
             </div>
             <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400">
-              <Lock className="h-3 w-3" /> Secured by Supabase Auth & RLS in production
+              <Lock className="h-3 w-3" /> Secured by Supabase Auth & PostgreSQL RLS
             </p>
           </CardContent>
         </Card>

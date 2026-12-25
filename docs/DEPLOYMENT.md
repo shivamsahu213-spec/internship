@@ -8,22 +8,22 @@ npm run build
 ```
 
 ## 2. Create a Fresh GitHub Repository
-Do NOT push into existing CafeQR or CynoStack repositories.
+Do NOT push into existing Partner SaaS Sandbox or SynoStack repositories.
 ```bash
 git init
 git add .
-git commit -m "feat: initial CynoStack Campus platform and interactive demo"
+git commit -m "feat: initial SynoStack Campus platform and interactive demo"
 git branch -M main
-git remote add origin https://github.com/<your-org>/cynostack-campus.git
+git remote add origin https://github.com/<your-org>/synostack-campus.git
 git push -u origin main
 ```
 
 ## 3. Deploy to Vercel (Demo Preview)
-1. Import the new `cynostack-campus` GitHub repository in Vercel.
+1. Import the new `synostack-campus` GitHub repository in Vercel.
 2. Framework preset: **Next.js**.
 3. Environment variables for Demo Mode:
    - `NEXT_PUBLIC_APP_MODE=demo`
-   - `NEXT_PUBLIC_PAYMENTS_ENABLED=false`
+   - ``
    - `NEXT_PUBLIC_DEFAULT_PROGRAM_FEE_PAISE=600000`
    - `NEXT_PUBLIC_DEFAULT_COMPANY_ALLOCATION_PAISE=500000`
    - `NEXT_PUBLIC_DEFAULT_INSTITUTION_ALLOCATION_PAISE=100000`
@@ -41,4 +41,4 @@ git push -u origin main
    - `NEXT_PUBLIC_SUPABASE_URL=<your-project-url>`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>`
    - `SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>`
-4. Keep `NEXT_PUBLIC_PAYMENTS_ENABLED=false` until Razorpay KYC, legal terms, refund policies, and signed webhooks are tested.
+4. Keep `` until manual offline verification KYC, legal terms, refund policies, and signed webhooks are tested.

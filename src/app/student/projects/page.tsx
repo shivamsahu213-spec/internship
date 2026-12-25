@@ -25,7 +25,7 @@ const KANBAN_COLS: TaskStatus[] = [
 
 export default function StudentProjectsPage() {
   const { state, activeStudent, submitProjectTask, addTaskComment } = useDemoStore();
-  const [projectId, setProjectId] = useState(activeStudent.projectId || "proj-cafeqr");
+  const [projectId, setProjectId] = useState(activeStudent.projectId || "proj-sandbox-a");
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const [selectedTask, setSelectedTask] = useState<ProjectTask | null>(null);
   const [subUrl, setSubUrl] = useState("");
@@ -38,7 +38,7 @@ export default function StudentProjectsPage() {
 
   const openTask = (t: ProjectTask) => {
     setSelectedTask(t);
-    setSubUrl(t.submissionUrl ?? "https://github.com/demo-student/cafeqr-sandbox-pr/pull/12");
+    setSubUrl(t.submissionUrl ?? "https://github.com/demo-student/saas-sandbox-pr/pull/12");
     setSubNote(t.submissionNote ?? "");
   };
 

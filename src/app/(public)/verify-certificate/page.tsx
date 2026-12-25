@@ -82,7 +82,7 @@ function VerifyCertInner() {
                 </div>
               </div>
               <QRCodeSVG
-                value={`https://cynostack-campus.example/verify-certificate?id=${cert.certificateCode}`}
+                value={`https://synostack-campus.example/verify-certificate?id=${cert.certificateCode}`}
                 size={76}
                 className="rounded-lg border border-slate-200 p-1 bg-white"
               />

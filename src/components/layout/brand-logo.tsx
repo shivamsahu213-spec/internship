@@ -33,7 +33,7 @@ export function BrandLogo({
               dark ? "text-white" : "text-navy-900"
             )}
           >
-            CynoStack <span className={dark ? "text-teal-300" : "text-indigo-600"}>Campus</span>
+            SynoStack <span className={dark ? "text-teal-300" : "text-indigo-600"}>Campus</span>
           </span>
           <span
             className={cn(

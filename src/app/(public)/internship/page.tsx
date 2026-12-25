@@ -69,7 +69,7 @@ export default function InternshipPage() {
             <h3 className="text-base font-bold text-navy-900">What Is Included</h3>
             <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> Structured LMS curriculum with prerequisite unlocking.</p>
             <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> 6 assessment rounds tailored for technical & non-technical tracks.</p>
-            <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> Supervised sandbox project sprints (CafeQR & CynoStack).</p>
+            <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> Supervised sandbox project sprints (Supervised Sandbox).</p>
             <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> Weekly guest lectures, mentor feedback & attendance tracking.</p>
             <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" /> Career readiness checklists, mock interviews & QR certificate.</p>
           </CardContent>

@@ -1,5 +1,5 @@
 -- ============================================================================
--- CynoStack Campus — Seed Data (Migration 003)
+-- SynoStack Campus — Seed Data (Migration 003)
 -- Fictional demonstration seed rows only. Safe for local/staging Supabase.
 -- ============================================================================
 
@@ -18,7 +18,7 @@ insert into public.platform_settings (
   min_attendance_for_certificate, min_avg_score_for_certificate,
   payments_enabled, ai_assistant_enabled, judge0_enabled
 ) values (
-  'default', 'CynoStack Campus', 'Learn. Build. Experience.',
+  'default', 'SynoStack Campus', 'Learn. Build. Experience.',
   600000, 500000, 100000, 6, 75, 60, false, false, false
 ) on conflict (id) do nothing;
 

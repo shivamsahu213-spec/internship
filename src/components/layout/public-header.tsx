@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { DemoBanner } from "./demo-banner";
+import { isDemoMode } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -20,11 +21,17 @@ const PUBLIC_NAV = [
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const demo = isDemoMode();
 
   return (
     <>
       <DemoBanner />
-      <header className="sticky top-[33px] z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <header
+        className={cn(
+          "sticky z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md",
+          demo ? "top-[33px]" : "top-0"
+        )}
+      >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <BrandLogo />
 
@@ -48,7 +55,7 @@ export function PublicHeader() {
             })}
           </nav>
 
-          {/* Note: College, Mentor & Admin login links are intentionally NOT exposed in public navigation */}
+          {/* College, Mentor & Admin login links are intentionally NOT exposed in public navigation */}
           <div className="hidden lg:flex items-center gap-2.5">
             <Link href="/student/login">
               <Button variant="ghost" size="sm">Student Login</Button>

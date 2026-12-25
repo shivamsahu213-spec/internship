@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Menu,
@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { DemoBanner } from "./demo-banner";
+import { isDemoMode } from "@/lib/config";
 import { cn, getInitials } from "@/lib/utils";
 import { useDemoStore } from "@/lib/demo-store";
+import { toast } from "sonner";
 
 export interface NavItem {
   href: string;
@@ -45,19 +47,37 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const { state, markNotificationsRead } = useDemoStore();
+  const demo = isDemoMode();
 
   const roleNotifs = state.notifications.filter((n) => n.role === roleKey);
   const unreadCount = roleNotifs.filter((n) => !n.read).length;
+
+  const handleLogout = async () => {
+    if (!demo) {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+      toast.success("Signed out.");
+      router.push(roleKey === "student" ? "/student/login" : "/");
+      router.refresh();
+      return;
+    }
+    router.push("/");
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <DemoBanner />
       <div className="flex flex-1 min-h-0">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 bg-navy-950 text-slate-300 sticky top-[33px] h-[calc(100vh-33px)]">
+        <aside
+          className={cn(
+            "hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 bg-navy-950 text-slate-300 sticky",
+            demo ? "top-[33px] h-[calc(100vh-33px)]" : "top-0 h-screen"
+          )}
+        >
           <div className="p-4 border-b border-slate-800/80">
             <BrandLogo dark />
             <div className="mt-3 flex items-center gap-2">
@@ -107,12 +127,12 @@ export function WorkspaceShell({
                 <p className="truncate text-[11px] text-slate-400">{userSubtitle}</p>
               </div>
             </div>
-            <Link
-              href="/"
-              className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors"
+            <button
+              onClick={handleLogout}
+              className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" /> Exit to Website
-            </Link>
+              <LogOut className="h-3.5 w-3.5" /> {demo ? "Exit to Website" : "Sign Out"}
+            </button>
           </div>
         </aside>
 
@@ -165,7 +185,12 @@ export function WorkspaceShell({
 
         {/* Main Column */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-[33px] z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6">
+          <header
+            className={cn(
+              "sticky z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6",
+              demo ? "top-[33px]" : "top-0"
+            )}
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={() => setSidebarOpen(true)}
@@ -232,7 +257,7 @@ export function WorkspaceShell({
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation (Student Portal) */}
+      {/* Mobile Bottom Navigation */}
       {mobileBottomItems && (
         <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
           <div className="grid grid-cols-5 h-16">

@@ -14,12 +14,12 @@ export default function ContactPage() {
       <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
         <div className="md:col-span-5 space-y-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Contact</p>
-          <h1 className="text-3xl font-bold text-navy-900">Get in touch with CynoStack Campus</h1>
+          <h1 className="text-3xl font-bold text-navy-900">Get in touch with SynoStack Campus</h1>
           <p className="text-sm text-slate-600">
             Questions about upcoming cohorts, curriculum tracks, or institutional demonstrations? Reach out below.
           </p>
           <div className="space-y-3 pt-2 text-sm text-slate-700">
-            <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-indigo-600" /> campus-demo@cynostack.example</p>
+            <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-indigo-600" /> campus-demo@synostack.example</p>
             <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-600" /> India · Hybrid & Online Cohorts</p>
           </div>
           <p className="text-xs text-slate-500 pt-2">

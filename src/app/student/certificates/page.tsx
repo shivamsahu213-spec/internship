@@ -67,7 +67,7 @@ export default function StudentCertificatesPage() {
                 <p className="text-xs font-mono text-slate-500">ID: {sampleCert.certificateCode}</p>
               </div>
               <QRCodeSVG
-                value={`https://cynostack-campus.example/verify-certificate?id=${sampleCert.certificateCode}`}
+                value={`https://synostack-campus.example/verify-certificate?id=${sampleCert.certificateCode}`}
                 size={84}
                 className="rounded-lg border border-slate-200 p-1.5 bg-white"
               />

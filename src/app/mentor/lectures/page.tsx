@@ -31,12 +31,12 @@ export default function MentorLecturesPage() {
                 title,
                 description: "Scheduled mentor live session.",
                 speaker: activeMentor.name,
-                speakerOrg: "CynoStack Campus (Demo)",
+                speakerOrg: "SynoStack Campus (Demo)",
                 scheduledAt: new Date(date).toISOString(),
                 durationMinutes: 60,
                 programSlugs: ["full-stack-web-development"],
                 batchCodes: ["FS-2026-B1"],
-                meetingUrl: "https://meet.example.com/cynostack-session",
+                meetingUrl: "https://meet.example.com/synostack-session",
                 status: "Scheduled",
               });
               setTitle("");

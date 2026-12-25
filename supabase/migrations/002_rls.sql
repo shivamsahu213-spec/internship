@@ -1,5 +1,5 @@
 -- ============================================================================
--- CynoStack Campus — Row Level Security (RLS) Policy Matrix (Migration 002)
+-- SynoStack Campus — Row Level Security (RLS) Policy Matrix (Migration 002)
 -- Enforces strict cross-college, cross-student, mentor, and admin isolation.
 -- ============================================================================
 

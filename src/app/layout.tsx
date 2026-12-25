@@ -12,8 +12,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "CynoStack Campus — Learn. Build. Experience.",
-    template: "%s | CynoStack Campus",
+    default: "SynoStack Campus — Learn. Build. Experience.",
+    template: "%s | SynoStack Campus",
   },
   description:
     "Bridge the gap between academic learning and real-world industry experience through six-month industrial training and supervised live-project internships.",

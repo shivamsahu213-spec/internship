@@ -1,4 +1,4 @@
-# CynoStack Campus
+# SynoStack Campus
 
 **Learn. Build. Experience.**
 
@@ -10,7 +10,7 @@ Modern, mobile-first industrial internship, learning management, live-project wo
 
 ## Application Modes
 
-1. **Demo Mode (default)** — Runs with seeded fictional data (`localStorage` persisted) without requiring Supabase or Razorpay credentials. Displays a discreet `DEMO MODE` banner and enables the guided presentation launcher at `/demo`.
+1. **Demo Mode (default)** — Runs with seeded fictional data (`localStorage` persisted) without requiring Supabase or manual offline verification credentials. Displays a discreet `DEMO MODE` banner and enables the guided presentation launcher at `/demo`.
 2. **Production Mode** — Activated by setting `NEXT_PUBLIC_APP_MODE=production` with valid Supabase URL/anon keys. Disables demo auth shortcuts and the `/demo` launcher, enforces Supabase Auth + server RBAC + PostgreSQL RLS.
 
 ---
@@ -51,7 +51,7 @@ Open `http://localhost:3000`.
 - `supabase/migrations/001_schema.sql` — 37 normalized PostgreSQL tables (UUID PKs, integer paise monetary columns, soft deletes, immutable ledger & audit triggers).
 - `supabase/migrations/002_rls.sql` — Full Row Level Security policy matrix enforcing cross-college, cross-student, mentor, and admin isolation.
 - `supabase/migrations/003_seed.sql` — Baseline roles, platform settings, and fictional colleges.
-- `src/lib/payments/razorpay-adapter.ts` — Future Razorpay integration hook (disabled in Demo Mode).
+- `src/lib/payments/manual-adapter.ts` — Future manual offline verification integration hook (disabled in Demo Mode).
 - `src/lib/code-execution/judge0-adapter.ts` — Safe isolated code execution adapter (never runs untrusted code on Next.js/Vercel server).
 - `src/lib/ai/assistant-adapter.ts` — Future optional AI adapter with zero paid API requirement in Demo Mode.
 

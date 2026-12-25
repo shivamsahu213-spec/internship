@@ -33,7 +33,7 @@ export function PublicFooter() {
               <li><Link href="/college-partnership" className="hover:text-teal-300 transition-colors">College Partnership</Link></li>
               <li><Link href="/apply" className="hover:text-teal-300 transition-colors">Apply for Internship</Link></li>
               <li><Link href="/student/register" className="hover:text-teal-300 transition-colors">Student Registration</Link></li>
-              <li><Link href="/about" className="hover:text-teal-300 transition-colors">About CynoStack Campus</Link></li>
+              <li><Link href="/about" className="hover:text-teal-300 transition-colors">About SynoStack Campus</Link></li>
               <li><Link href="/contact" className="hover:text-teal-300 transition-colors">Contact Us</Link></li>
             </ul>
           </div>
@@ -49,7 +49,7 @@ export function PublicFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} CynoStack Campus. Independent educational technology platform.</p>
+          <p>© {new Date().getFullYear()} SynoStack Campus. Independent educational technology platform.</p>
           <p>Demonstration instance — sample colleges, metrics, and transactions are fictional.</p>
         </div>
       </div>

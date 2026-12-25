@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Shield, Lock, ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -9,10 +10,38 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/config";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const [email, setEmail] = useState(isDemoMode() ? "admin.demo@synostack.example" : "");
+  const [password, setPassword] = useState(isDemoMode() ? "demo-preview" : "");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isDemoMode()) {
+      toast.success("Entered Super Admin Demo Console.");
+      router.push("/admin/dashboard");
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) { toast.error("Supabase Auth is not configured."); return; }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) { toast.error(error.message); return; }
+    const me = await fetch("/api/auth/me").then((r) => r.json()).catch(() => null);
+    if (me?.actor?.role !== "super_admin") {
+      await supabase.auth.signOut();
+      toast.error("Access denied: Super Administrator role required.");
+      return;
+    }
+    router.push("/admin/dashboard");
+    router.refresh();
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <DemoBanner />
@@ -26,23 +55,20 @@ export default function AdminLoginPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <form
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!isDemoMode()) {
-                  toast.error("Public admin demo shortcuts are disabled in Production Mode.");
-                  return;
-                }
-                toast.success("Entered Super Admin Demo Console.");
-                router.push("/admin/dashboard");
-              }}
-            >
-              <div className="space-y-1.5"><Label>Admin Email</Label><Input type="email" required defaultValue="admin.demo@cynostack.example" /></div>
-              <div className="space-y-1.5"><Label>Password</Label><Input type="password" required defaultValue="demo-preview" /></div>
-              <Button type="submit" variant="default" className="w-full" size="lg">Enter Admin Console <ArrowRight className="h-4 w-4" /></Button>
+            <form className="space-y-4" onSubmit={handleSubmit}>
+              <div className="space-y-1.5"><Label>Admin Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label>Password</Label>
+                  <Link href="/auth/forgot-password" className="text-[11px] text-indigo-600 hover:underline">Forgot?</Link>
+                </div>
+                <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+              <Button type="submit" variant="default" className="w-full" size="lg" disabled={loading}>
+                {loading ? "Verifying..." : "Enter Admin Console"} <ArrowRight className="h-4 w-4" />
+              </Button>
             </form>
-            <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400"><Lock className="h-3 w-3" /> Production enforces MFA + server RBAC + RLS</p>
+            <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400"><Lock className="h-3 w-3" /> Enforced via Supabase Auth + server RBAC + RLS</p>
           </CardContent>
         </Card>
       </div>

@@ -19,7 +19,7 @@ import type {
 } from "@/types";
 import { createInitialDemoState, DEMO_STORE_VERSION } from "@/data/seed";
 
-const STORAGE_KEY = "cynostack_campus_demo_store_v1";
+const STORAGE_KEY = "synostack_campus_demo_store_v1";
 
 interface DemoStoreContextValue {
   state: DemoStoreState;
@@ -475,7 +475,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         assessmentScores: {},
         bookmarks: [],
         notes: {},
-        projectId: "proj-cafeqr",
+        projectId: "proj-sandbox-a",
         paymentStatus: "Pending",
         status: "Onboarding",
       };
@@ -556,7 +556,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
           assessmentScores: {},
           bookmarks: [],
           notes: {},
-          projectId: "proj-cafeqr",
+          projectId: "proj-sandbox-a",
           paymentStatus: "Pending",
           status: "Onboarding",
         };
@@ -714,11 +714,11 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
         completionDate: new Date().toISOString().slice(0, 10),
         issuedAt: new Date().toISOString(),
         signatoryName: "Director of Learning (Demo)",
-        signatoryTitle: "CynoStack Campus Academic Board",
+        signatoryTitle: "SynoStack Campus Academic Board",
         skillsCovered: state.programs.find((p) => p.id === s.programId)?.skillsAcquired ?? ["Industry Fundamentals"],
         finalScorePct: s.avgScorePct || 85,
         attendancePct: s.attendancePct || 90,
-        projectTitle: state.projects.find((p) => p.id === s.projectId)?.name ?? "CafeQR Platform",
+        projectTitle: state.projects.find((p) => p.id === s.projectId)?.name ?? "Partner SaaS Sandbox",
         status: "Valid",
         isDemo: true,
       };

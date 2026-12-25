@@ -13,13 +13,14 @@ import {
   Play,
   Video,
   UserCheck,
+  ShieldAlert,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress, StatusBadge } from "@/components/ui/misc";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatINRFromPaise } from "@/lib/utils";
 
 export default function StudentDashboardPage() {
   const { state, activeStudent } = useDemoStore();
@@ -28,12 +29,37 @@ export default function StudentDashboardPage() {
   const myTasks = state.tasks.filter((t) => t.assigneeId === activeStudent.id);
   const upcomingLectures = state.lectures.filter((l) => l.status === "Scheduled").slice(0, 3);
   const pendingTasks = myTasks.filter((t) => !["Approved", "Completed"].includes(t.status));
+  const isPendingActivation = activeStudent.status === "Onboarding" || activeStudent.paymentStatus === "Pending";
 
   const currentModule =
     program.modules.find((m) => m.monthNumber === activeStudent.currentMonth) ?? program.modules[0];
 
   return (
     <div className="space-y-6">
+      {/* Pending Enrollment Banner (strictly shown when payment/activation is pending) */}
+      {isPendingActivation && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-3 text-amber-950">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h2 className="text-base font-bold">Pending Enrollment &amp; Payment Verification</h2>
+              <p className="text-sm text-amber-900">
+                Your internship application has been received. Your learning workspace will be activated after enrollment and payment verification.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs pt-1">
+            <div className="rounded-lg bg-white border border-amber-200 p-2.5"><p className="text-slate-500">Application</p><p className="font-semibold text-navy-900">Submitted</p></div>
+            <div className="rounded-lg bg-white border border-amber-200 p-2.5"><p className="text-slate-500">Payment</p><p className="font-semibold text-amber-700">{activeStudent.paymentStatus}</p></div>
+            <div className="rounded-lg bg-white border border-amber-200 p-2.5"><p className="text-slate-500">Enrollment</p><p className="font-semibold text-sky-700">Pending Activation</p></div>
+            <div className="rounded-lg bg-white border border-amber-200 p-2.5"><p className="text-slate-500">Program Fee</p><p className="font-semibold text-navy-900">{formatINRFromPaise(program.feePaise)}</p></div>
+          </div>
+          <p className="text-xs text-amber-800">
+            Paid lessons, assessments, project tasks, and private resources remain locked until verified offline by an authorized administrator. No online payment gateway is used.
+          </p>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-indigo-950 p-5 sm:p-6 text-white flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1.5">
@@ -48,18 +74,20 @@ export default function StudentDashboardPage() {
             {activeStudent.programTitle} · {formatDate(activeStudent.startDate)} – {formatDate(activeStudent.endDate)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5 shrink-0">
-          <Link href="/student/learning">
-            <Button variant="teal" size="default">
-              <Play className="h-4 w-4" /> Continue Learning
-            </Button>
-          </Link>
-          <Link href="/student/assessments">
-            <Button variant="outline" className="border-slate-600 bg-transparent text-white hover:bg-slate-800 hover:text-white">
-              Take Round 2 Quiz
-            </Button>
-          </Link>
-        </div>
+        {!isPendingActivation && (
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link href="/student/learning">
+              <Button variant="teal" size="default">
+                <Play className="h-4 w-4" /> Continue Learning
+              </Button>
+            </Link>
+            <Link href="/student/assessments">
+              <Button variant="outline" className="border-slate-600 bg-transparent text-white hover:bg-slate-800 hover:text-white">
+                Take Round 2 Quiz
+              </Button>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* KPI Cards */}
@@ -109,7 +137,7 @@ export default function StudentDashboardPage() {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {program.months.map((m) => {
               const mod = program.modules.find((x) => x.monthNumber === m.monthNumber);
-              const status = mod ? (activeStudent.moduleStatuses[mod.id] ?? "Locked") : "Locked";
+              const status = isPendingActivation ? "Locked" : mod ? (activeStudent.moduleStatuses[mod.id] ?? "Locked") : "Locked";
               const isCompleted = status === "Completed";
               const isLocked = status === "Locked";
               return (
@@ -144,9 +172,8 @@ export default function StudentDashboardPage() {
       </Card>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Current Module & Pending Tasks */}
         <div className="lg:col-span-7 space-y-5">
-          {currentModule && (
+          {currentModule && !isPendingActivation && (
             <Card>
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <div>
@@ -175,13 +202,15 @@ export default function StudentDashboardPage() {
 
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle>Pending Project Tasks ({pendingTasks.length})</CardTitle>
+              <CardTitle>Pending Project Tasks ({isPendingActivation ? 0 : pendingTasks.length})</CardTitle>
               <Link href="/student/tasks" className="text-xs font-semibold text-indigo-600 hover:underline">
                 View All
               </Link>
             </CardHeader>
             <CardContent className="divide-y divide-slate-100">
-              {pendingTasks.length === 0 ? (
+              {isPendingActivation ? (
+                <p className="py-4 text-sm text-slate-500">Assigned sandbox tasks unlock after enrollment activation.</p>
+              ) : pendingTasks.length === 0 ? (
                 <p className="py-4 text-sm text-slate-500">All assigned tasks are approved.</p>
               ) : (
                 pendingTasks.slice(0, 4).map((t) => (
@@ -199,22 +228,23 @@ export default function StudentDashboardPage() {
           </Card>
         </div>
 
-        {/* Right Sidebar: Project, Lectures, Mentor */}
         <div className="lg:col-span-5 space-y-5">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
-                <FolderKanban className="h-4 w-4 text-teal-600" /> Active Live Project
+                <FolderKanban className="h-4 w-4 text-teal-600" /> Assigned Sandbox Workspace
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5 text-sm">
               <p className="font-semibold text-navy-900">{project.name}</p>
               <p className="text-xs text-slate-600">{project.currentSprint} · Ends {formatDate(project.sprintEndDate)}</p>
-              <Link href="/student/projects">
-                <Button variant="outline" size="sm" className="w-full mt-1">
-                  Open Sprint Board <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
+              {!isPendingActivation && (
+                <Link href="/student/projects">
+                  <Button variant="outline" size="sm" className="w-full mt-1">
+                    Open Sprint Board <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              )}
             </CardContent>
           </Card>
 

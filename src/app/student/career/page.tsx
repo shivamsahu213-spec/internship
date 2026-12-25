@@ -25,7 +25,7 @@ export default function StudentCareerPage() {
       <div>
         <h1 className="text-2xl font-bold text-navy-900">Career Readiness</h1>
         <p className="text-sm text-slate-600 mt-0.5">
-          Practical preparation for interviews and portfolios. CynoStack Campus does not promise guaranteed placements.
+          Practical preparation for interviews and portfolios. SynoStack Campus does not promise guaranteed placements.
         </p>
       </div>
 
@@ -52,7 +52,7 @@ export default function StudentCareerPage() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card><CardContent className="p-5 space-y-2"><FileText className="h-5 w-5 text-indigo-600" /><h3 className="text-sm font-bold text-navy-900">Resume Guidance</h3><p className="text-xs text-slate-600">Structure internship bullets using Action → Tool → Measurable Result.</p><Badge variant="secondary">Guide Active</Badge></CardContent></Card>
-        <Card><CardContent className="p-5 space-y-2"><GitBranch className="h-5 w-5 text-slate-800" /><h3 className="text-sm font-bold text-navy-900">GitHub Profile Audit</h3><p className="text-xs text-slate-600">Pin your Month 3 mini project and CafeQR sandbox PR walkthroughs.</p><Badge variant="secondary">Checklist Ready</Badge></CardContent></Card>
+        <Card><CardContent className="p-5 space-y-2"><GitBranch className="h-5 w-5 text-slate-800" /><h3 className="text-sm font-bold text-navy-900">GitHub Profile Audit</h3><p className="text-xs text-slate-600">Pin your Month 3 mini project and partner sandbox PR walkthroughs.</p><Badge variant="secondary">Checklist Ready</Badge></CardContent></Card>
         <Card><CardContent className="p-5 space-y-2"><MessageSquare className="h-5 w-5 text-teal-600" /><h3 className="text-sm font-bold text-navy-900">Mock Interviews</h3><p className="text-xs text-slate-600">Request a Month 6 mentor mock interview slot.</p><Button variant="outline" size="sm" onClick={() => toast.success("Mock interview request noted (Demo preview).")}>Request Slot</Button></CardContent></Card>
       </div>
 

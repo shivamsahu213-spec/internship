@@ -18,7 +18,7 @@ export function downloadCertificatePDF(cert: CertificateRecord) {
   doc.setTextColor(10, 22, 40);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  doc.text("CYNOSTACK CAMPUS", w / 2, 32, { align: "center" });
+  doc.text("SYNOSTACK CAMPUS", w / 2, 32, { align: "center" });
 
   doc.setTextColor(79, 70, 229);
   doc.setFontSize(9);

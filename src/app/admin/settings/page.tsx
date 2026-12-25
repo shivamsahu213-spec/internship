@@ -37,13 +37,13 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-navy-900">Platform Settings & Feature Flags</h1>
-        <p className="text-sm text-slate-600 mt-0.5">Configure pricing splits, program duration, certificate rules, and integration flags.</p>
+        <h1 className="text-2xl font-bold text-navy-900">Platform Settings &amp; Governance</h1>
+        <p className="text-sm text-slate-600 mt-0.5">Configure pricing splits, program duration, certificate rules, and optional integrations.</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Configurable Pricing & Allocation Model</CardTitle>
+          <CardTitle className="text-base">Configurable Pricing &amp; Allocation Model</CardTitle>
           <CardDescription>Stored as exact integer paise in PostgreSQL. Current total: {formatINRFromPaise(state.settings.defaultFeePaise)}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -57,23 +57,25 @@ export default function AdminSettingsPage() {
             <div className="space-y-1"><Label>Cert Min Attendance (%)</Label><Input type="number" value={minAtt} onChange={(e) => setMinAtt(Number(e.target.value))} /></div>
             <div className="space-y-1"><Label>Cert Min Avg Score (%)</Label><Input type="number" value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} /></div>
           </div>
-          <Button variant="primary" onClick={handleSave}>Save Pricing & Governance Rules</Button>
+          <Button variant="primary" onClick={handleSave}>Save Pricing &amp; Governance Rules</Button>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Integration Feature Flags</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Payment Policy &amp; Optional Integrations</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {[
-            { label: "Live Razorpay Payments", note: "Disabled until legal & webhook verification approval.", active: state.settings.paymentsEnabled },
-            { label: "Judge0 Isolated Code Sandbox", note: "Prevents running untrusted code on Vercel server.", active: state.settings.judge0Enabled },
-            { label: "Optional AI Assistant Adapter", note: "No paid AI API required in Demo Mode.", active: state.settings.aiAssistantEnabled },
-          ].map((f) => (
-            <div key={f.label} className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-0 last:pb-0">
-              <div><p className="font-semibold text-navy-900">{f.label}</p><p className="text-xs text-slate-500">{f.note}</p></div>
-              <Badge variant={f.active ? "success" : "secondary"}>{f.active ? "Enabled" : "Disabled (Demo Safe)"}</Badge>
-            </div>
-          ))}
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div><p className="font-semibold text-navy-900">Manual Offline Payment Verification</p><p className="text-xs text-slate-500">All payments collected externally (UPI, Bank Transfer, Cash, Cheque, DD). Zero payment gateways integrated.</p></div>
+            <Badge variant="success">Active Policy</Badge>
+          </div>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div><p className="font-semibold text-navy-900">Judge0 Isolated Code Sandbox</p><p className="text-xs text-slate-500">Prevents running untrusted code on Vercel server.</p></div>
+            <Badge variant="secondary">Optional / Disabled</Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <div><p className="font-semibold text-navy-900">Optional AI Assistant Adapter</p><p className="text-xs text-slate-500">No paid AI API required.</p></div>
+            <Badge variant="secondary">Optional / Disabled</Badge>
+          </div>
         </CardContent>
       </Card>
     </div>

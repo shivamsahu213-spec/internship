@@ -62,7 +62,7 @@ export default function AdminDashboardPage() {
         <Card><CardContent className="p-4"><p className="text-xs text-slate-500 flex items-center gap-1"><Wallet className="h-3.5 w-3.5" /> Gross Collections (Demo)</p><p className="text-xl font-bold text-navy-900 mt-1">{formatINRFromPaise(grossPaise)}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Refunds Processed</p><p className="text-xl font-bold text-rose-700 mt-1">{formatINRFromPaise(refundPaise)}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Eligible Inst. Allocations</p><p className="text-xl font-bold text-indigo-700 mt-1">{formatINRFromPaise(instAllocPaise)}</p></CardContent></Card>
-        <Card className="border-teal-200 bg-teal-50/40"><CardContent className="p-4"><p className="text-xs text-teal-800">Net Company (pre-opex)</p><p className="text-xl font-bold text-teal-900 mt-1">{formatINRFromPaise(netCompanyPaise)}</p></CardContent></Card>
+        <Card className="border-teal-200 bg-teal-50/40"><CardContent className="p-4"><p className="text-xs text-teal-800">Company Revenue (after Inst. Alloc)</p><p className="text-xl font-bold text-teal-900 mt-1">{formatINRFromPaise(netCompanyPaise)}</p></CardContent></Card>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

@@ -6,9 +6,9 @@ export default function AboutPage() {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-8">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">About Us</p>
-        <h1 className="mt-1 text-3xl font-bold text-navy-900">About CynoStack Campus</h1>
+        <h1 className="mt-1 text-3xl font-bold text-navy-900">About SynoStack Campus</h1>
         <p className="mt-3 text-base text-slate-600 leading-relaxed">
-          CynoStack Campus is an independent industrial training, learning management, and college partnership platform built with a single mission: <strong>bridge the gap between academic learning and real-world industry experience</strong>.
+          SynoStack Campus is an independent industrial training, learning management, and college partnership platform built with a single mission: <strong>bridge the gap between academic learning and real-world industry experience</strong>.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

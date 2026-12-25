@@ -30,19 +30,19 @@ const JOURNEY = [
   { month: "Month 1", title: "Foundation", desc: "Orientation, communication, core fundamentals, Git/tooling, and Round 1 assessment." },
   { month: "Month 2", title: "Specialization", desc: "Domain-specific skills, guided labs, practical assignments, and Round 2 check." },
   { month: "Month 3", title: "Mini Project", desc: "Individual scoped build, documentation, mentor review, and presentation." },
-  { month: "Month 4", title: "Industry Onboarding", desc: "CafeQR & CynoStack architecture, Agile sprints, team roles, and readiness sign-off." },
+  { month: "Month 4", title: "Industry Onboarding", desc: "Supervised Sandbox architecture, Agile sprints, team roles, and readiness sign-off." },
   { month: "Month 5", title: "Live Project Sprints", desc: "Supervised sandbox tasks, QA testing, weekly reviews, and performance feedback." },
   { month: "Month 6", title: "Final Evaluation", desc: "Capstone presentation, portfolio review, mock interviews, and certificate eligibility." },
 ];
 
 const FAQS = [
   {
-    q: "Is CynoStack Campus only for Computer Science students?",
+    q: "Is SynoStack Campus only for Computer Science students?",
     a: "No. While we offer deep engineering tracks (Full Stack, AI/ML, QA, Salesforce), non-technical tracks such as Data Analytics, Digital Marketing, UI/UX, and Business Ops are built without mandatory coding tests.",
   },
   {
     q: "Do students work on real production customer systems?",
-    a: "No. Students train on CafeQR and CynoStack product architectures using isolated sandbox repositories and synthetic datasets. Production credentials and live customer data are never exposed.",
+    a: "No. Students train on supervised sandbox product architectures using isolated sandbox repositories and synthetic datasets. Production credentials and live customer data are never exposed.",
   },
   {
     q: "How does the institutional partnership fee allocation work?",
@@ -50,7 +50,7 @@ const FAQS = [
   },
   {
     q: "Are placements, stipends, or AICTE approval guaranteed?",
-    a: "No. CynoStack Campus does not advertise guaranteed employment, guaranteed placements, stipends, or AICTE/university recognition unless formally verified and configured.",
+    a: "No. SynoStack Campus does not advertise guaranteed employment, guaranteed placements, stipends, or AICTE/university recognition unless formally verified and configured.",
   },
   {
     q: "How do colleges monitor student progress?",
@@ -85,7 +85,7 @@ export default function HomePage() {
               </h1>
 
               <p className="text-base text-slate-300 max-w-2xl leading-relaxed sm:text-lg">
-                CynoStack Campus equips technical and non-technical college students with a structured 6-month curriculum, prerequisite-gated assessments, mentor reviews, and supervised sandbox sprints on CafeQR and CynoStack products.
+                SynoStack Campus equips technical and non-technical college students with a structured 6-month curriculum, prerequisite-gated assessments, mentor reviews, and supervised sandbox sprints on supervised sandbox products.
               </p>
 
               <div className="flex flex-wrap gap-3 pt-2">

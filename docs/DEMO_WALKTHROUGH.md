@@ -14,7 +14,7 @@
    - Show the mobile-first layout (resize to mobile width to show bottom nav: Home, Learn, Tasks, Projects, Profile).
    - Open `/student/assessments` → take **Round 2 Specialization Quiz** → pass with ≥60% → return to `/student/roadmap` to show **Month 3 automatically unlocked**.
 
-4. **CafeQR Sandbox & Mentor Review (`/student/projects` → `/mentor/reviews`) — 90 sec**
+4. **Partner Sandbox & Mentor Review (`/student/projects` → `/mentor/reviews`) — 90 sec**
    - Emphasize synthetic sandbox isolation (zero live customer credentials).
    - Submit task `CQR-101` with a PR link → switch to `/mentor/reviews` → approve with score & feedback → show updated student progress & `/admin/audit-logs`.
 

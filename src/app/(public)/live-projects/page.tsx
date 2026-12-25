@@ -25,7 +25,7 @@ export default function LiveProjectsPage() {
         <div>
           <p className="font-semibold">Strict Sandbox Isolation Policy</p>
           <p className="text-xs mt-0.5 text-amber-800">
-            All CafeQR, Android waiter app, POS billing, and CynoStack assignments run inside authorized sandbox repositories with synthetic records. Students never receive live production secrets or customer PII.
+            All Web, mobile, analytics, and automation assignments run inside authorized sandbox repositories with synthetic records. Students never receive live production secrets or customer PII.
           </p>
         </div>
       </div>

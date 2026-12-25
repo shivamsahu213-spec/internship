@@ -57,7 +57,7 @@ const LAUNCHER_CARDS = [
     color: "text-sky-700 bg-sky-50",
   },
   {
-    title: "CafeQR Live Project Workspace",
+    title: "Partner SaaS Sandbox Live Project Workspace",
     href: "/student/projects",
     icon: FolderKanban,
     badge: "Step 5 · Sandbox",

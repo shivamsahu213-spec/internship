@@ -1,5 +1,5 @@
 -- ============================================================================
--- CynoStack Campus — Normalized PostgreSQL Schema (Migration 001)
+-- SynoStack Campus — Normalized PostgreSQL Schema (Migration 001)
 -- Covers all 35 core tables with UUID PKs, FKs, integer paise monetary cols,
 -- constraints, indexes, soft deletes, and updated_at triggers.
 -- ============================================================================
@@ -458,7 +458,7 @@ create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   enrollment_id uuid not null references public.enrollments(id),
   idempotency_key text unique not null,
-  provider text not null default 'razorpay' check (provider in ('razorpay','manual','demo')),
+  provider text not null default 'manual' check (provider in ('manual','manual','demo')),
   provider_order_id text,
   provider_payment_id text unique,
   amount_paise integer not null check (amount_paise >= 0),
@@ -578,7 +578,7 @@ create table if not exists public.audit_logs (
 -- 37. platform_settings
 create table if not exists public.platform_settings (
   id text primary key default 'default',
-  brand_name text not null default 'CynoStack Campus',
+  brand_name text not null default 'SynoStack Campus',
   tagline text not null default 'Learn. Build. Experience.',
   default_fee_paise integer not null default 600000,
   company_allocation_paise integer not null default 500000,

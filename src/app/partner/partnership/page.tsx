@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 export default function PartnerPartnershipPage() {
   const { activeCollege } = useDemoStore();
-  const regUrl = `https://cynostack-campus.example/student/register?college=${activeCollege.code}`;
+  const regUrl = `https://synostack-campus.example/student/register?college=${activeCollege.code}`;
 
   return (
     <div className="space-y-6">

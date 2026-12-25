@@ -1,0 +1,433 @@
+import { buildLesson } from "./lesson-builder.mjs";
+
+const REF = {
+  pm: { label: "Postman Learning Overview", url: "https://learning.postman.com/docs/introduction/overview/" },
+  pmTest: { label: "Postman Test Scripts Docs", url: "https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts/" },
+  http: { label: "MDN — HTTP Status Codes", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status" },
+  pg: { label: "PostgreSQL Tutorial", url: "https://www.postgresql.org/docs/current/tutorial.html" },
+  owaspApi: { label: "OWASP API Security Project", url: "https://owasp.org/www-project-api-security/" },
+  owasp: { label: "OWASP Top Ten", url: "https://owasp.org/www-project-top-ten/" },
+  ts: { label: "TypeScript Handbook", url: "https://www.typescriptlang.org/docs/handbook/intro.html" },
+};
+
+export const month2 = {
+  monthNumber: 2,
+  title: "API Testing, Auth Security, SQL Validation & TS Foundations",
+  theme: "Postman Automation, RBAC/IDOR Checks, PostgreSQL Assertions & TypeScript for QA",
+  outcomes: [
+    "Author re-runnable Postman collections verifying contracts, types, and error envelopes",
+    "Execute authorized API authentication, RBAC, IDOR, and pagination-limit checks",
+    "Verify real database integrity directly via PostgreSQL SQL queries",
+    "Write clean strict TypeScript helpers preparing for Playwright automation",
+  ],
+  weeks: [
+    {
+      weekNumber: 5,
+      title: "REST API Testing & Postman Collection Automation",
+      description: "Test backend contracts directly independent of the browser UI.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "HTTP Contracts, Methods, Headers & Environments in Postman",
+          durationMinutes: 60,
+          prerequisites: "Month 1 QA foundations.",
+          objectives: [
+            "Validate exact status codes (`200/201/204/400/401/403/404/409/429/500`).",
+            "Parameterize URLs and tokens using Postman Environments (never hardcoding live secrets).",
+            "Generate unique test emails/refs dynamically (`{{$timestamp}}`) for re-runnable tests.",
+          ],
+          concept: "UI-only testing hides broken backend APIs. Direct API testing hits endpoints cleanly in milliseconds, validating HTTP semantics, error envelopes, and headers before UI rendering even runs.",
+          practicalExample: "Chain `POST /api/items` saving `createdId` into a collection variable for `GET`, `PATCH`, and `DELETE` cleanup.",
+          codeLang: "javascript",
+          codeExample: `pm.test("returns 201 Created", () => pm.response.to.have.status(201));\nconst body = pm.response.json();\npm.environment.set("itemId", body.id);`,
+          businessApplication: "Catches breaking backend changes fast before frontend/mobile apps crash in users' hands.",
+          commonMistakes: [
+            "Exporting live bearer tokens or passwords inside committed Postman JSON files!",
+          ],
+          troubleshooting: [
+            "Always put secrets in Postman **Current Value** (local) and leave **Initial Value** blank before exporting.",
+          ],
+          exercise: "Build a 5-request CRUD Postman collection chaining `itemId` cleanly using environment variables.",
+          summary: "Parameterized, clean-up-aware Postman collections turn API checks into fast repeatable suites.",
+          knowledgeCheck: [
+            "Why leave secret Initial Values blank before exporting Postman environments?",
+            "Why use `{{$timestamp}}` on create requests?",
+          ],
+          references: [REF.pm, REF.http],
+        }),
+        buildLesson({
+          title: "Automated `pm.test` Assertions: Schema, Types & Negatives",
+          durationMinutes: 60,
+          prerequisites: "Week 5 Lesson 1.",
+          objectives: [
+            "Assert JSON types, required keys, enums, and latency ceilings.",
+            "Verify responses omit forbidden internal keys (`password_hash`, raw SQL traces).",
+            "Test negative malformed JSON, missing fields, and invalid UUID formats.",
+          ],
+          concept: "Asserting only `status === 200` misses half the bugs! Verify that `price_paise` is strictly an integer (not string `'100'`), required properties exist, and internal columns never leak.",
+          practicalExample: "Assert response schema types and absence of sensitive fields.",
+          codeLang: "javascript",
+          codeExample: `pm.test("strict types & no internal leaks", () => {\n  const d = pm.response.json();\n  pm.expect(d.amount_paise).to.be.a("number");\n  pm.expect(d).to.not.have.property("password_hash");\n  pm.expect(d).to.not.have.property("stack");\n});`,
+          businessApplication: "Prevents silent contract drift that breaks typed TypeScript or mobile JSON parsers.",
+          commonMistakes: [
+            "Writing `pm.expect(body).to.exist` — passes even on `{ error: 'Crash' }`!",
+          ],
+          troubleshooting: [
+            "Verify negative test cases expect exact `400`/`404`/`409` AND sanitized error text.",
+          ],
+          exercise: "Add type, schema, negative, and leak-absence assertions across all 5 CRUD requests.",
+          summary: "Assert exact status, types, negative contracts, and absence of sensitive fields.",
+          knowledgeCheck: [
+            "Why is `expect(response.ok)` weaker than `expect(status).toBe(201)`?",
+            "Give two internal fields that should never appear in public API JSON.",
+          ],
+          references: [REF.pmTest],
+        }),
+        buildLesson({
+          title: "Boundary, Pagination & Idempotency API Checks",
+          durationMinutes: 55,
+          prerequisites: "Week 5 Lessons 1–2.",
+          objectives: [
+            "Probe `?limit=1000000`, `?limit=-1`, and invalid cursor strings.",
+            "Verify duplicate `POST` with identical `Idempotency-Key` creates strictly one record.",
+            "Verify empty lists return `[]` with HTTP `200`, never `null` or `500`.",
+          ],
+          concept: "Production abuse and flaky mobile retries target edge boundaries directly. Automated API boundary checks confirm servers clamp reads safely and deduplicate retried mutations.",
+          practicalExample: "Send `?limit=5000` expecting clamped `<= 100` rows or clean `400`.",
+          codeLang: "javascript",
+          codeExample: `pm.test("server clamps oversized limit", () => {\n  const rows = pm.response.json().items;\n  pm.expect(rows.length).to.be.at.most(100);\n});`,
+          businessApplication: "Protects memory and DB availability while eliminating duplicate customer records.",
+          commonMistakes: [
+            "Testing only page 1 with `?limit=10` and skipping oversized or negative limits.",
+          ],
+          troubleshooting: [
+            "Inspect `Content-Type: application/json` header alongside status code on malformed query params.",
+          ],
+          exercise: "Add pagination clamping, empty-state, and duplicate-submit tests to your Postman collection.",
+          summary: "Boundary and retry tests confirm backend APIs hold steady under real-world traffic quirks.",
+          knowledgeCheck: [
+            "What should happen when a client sends `?limit=1000000`?",
+            "Why test duplicate POST replays?",
+          ],
+          references: [REF.pmTest, REF.http],
+        }),
+      ],
+      assignment: {
+        title: "Week 5 Assignment — Automated Postman CRUD & Boundary Collection",
+        submissionType: "github",
+        instructions: [
+          "Context: Deliver an automated Postman collection testing a sandbox REST API.",
+          "Requirements: Env-parameterized URLs/tokens (zero hardcoded secrets), CRUD chaining, type/leak assertions, negative/invalid UUID tests, pagination clamping.",
+          "Deliverables: Sanitized Postman JSON + env template + CLI/Runner pass summary.",
+          "Evaluation Rubric: Assertion rigor (40%) · Negative/boundary depth (30%) · Re-runnability & secret hygiene (30%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 6,
+      title: "Authentication, RBAC & Authorized Security Testing",
+      description: "Verify API access control boundaries safely inside authorized sandbox environments.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Testing 401, 403, Role Escalation & Unverified Accounts",
+          durationMinutes: 60,
+          prerequisites: "Week 5 API testing.",
+          objectives: [
+            "Verify every protected route rejects unauthenticated callers (`401`) directly.",
+            "Verify lower-privilege sessions receive `403` on admin/staff endpoints.",
+            "Confirm unverified email and suspended accounts cannot access restricted resources.",
+          ],
+          concept: "Never trust hidden navbar buttons! Attackers curl APIs directly. Systematic auth QA builds a Role × Endpoint matrix exercising unauthenticated, unverified, suspended, student, mentor, partner, and admin tokens.",
+          practicalExample: "Verify a valid Student session calling `POST /api/admin/payments` receives `403` with zero DB row written.",
+          codeLang: "markdown",
+          codeExample: `| Endpoint | Anon | Unverified | Student | Admin |\n| --- | :-: | :-: | :-: | :-: |\n| GET /api/student/learning | 401 | 403 | 200* | 200 |\n| POST /api/admin/payments | 401 | 403 | 403 | 200 |`,
+          businessApplication: "Prevents catastrophic privilege-escalation bugs before public launch.",
+          commonMistakes: [
+            "Testing only unauthenticated `401` and assuming authenticated role checks work!",
+          ],
+          troubleshooting: [
+            "Always confirm DB state remained untouched after any rejected `403` mutation.",
+          ],
+          exercise: "Build and run an authenticated Role × Endpoint matrix against an authorized sandbox API.",
+          summary: "Full Role × Endpoint testing catches auth gaps hidden behind frontend navigation.",
+          knowledgeCheck: [
+            "Why is checking only `401` unauthenticated responses insufficient security testing?",
+            "What must happen when a suspended user reuses an old token?",
+          ],
+          references: [REF.owaspApi, REF.http],
+        }),
+        buildLesson({
+          title: "Testing IDOR, Cross-Tenant Isolation & Mass Assignment",
+          durationMinutes: 65,
+          prerequisites: "Week 6 Lesson 1.",
+          objectives: [
+            "Run two-account IDOR checks verifying User B cannot read/edit User A's resource IDs.",
+            "Verify College/Tenant A cannot view Tenant B records even by tampering query params.",
+            "Probe mass assignment (`role: 'super_admin'`) on public signup/profile routes.",
+          ],
+          concept: "Broken Object Level Authorization (BOLA/IDOR) consistently ranks #1 on the OWASP API Security Top 10! Always test with **two distinct ordinary accounts** inside your authorized sandbox.",
+          practicalExample: "Register Synthetic User A and B; send User B's cookie with User A's record ID expecting `403`/`404`.",
+          codeLang: "javascript",
+          codeExample: `// Authorized sandbox mass-assignment probe:\n// POST /api/auth/register with extra { role_code: "super_admin" }\n// Expected: profile saved strictly with role_code === "student"!`,
+          businessApplication: "Closes multi-tenant leaks before customer data is ever onboarded.",
+          commonMistakes: [
+            "Testing cross-tenant access with a `super_admin` token (obviously sees everything!).",
+          ],
+          troubleshooting: [
+            "Check BOTH HTTP response AND actual DB row state after mass-assignment probes.",
+          ],
+          exercise: "Execute IDOR + mass-assignment checks with two synthetic non-admin accounts and document results.",
+          summary: "Two-account IDOR and mass-assignment tests prove real tenant and role isolation.",
+          knowledgeCheck: [
+            "What does BOLA/IDOR stand for?",
+            "Why must cross-tenant checks use two non-admin sessions?",
+          ],
+          references: [REF.owaspApi, REF.owasp],
+        }),
+        buildLesson({
+          title: "Safe Sandbox Input Probes: XSS, SQLi & CSV Injection",
+          durationMinutes: 55,
+          prerequisites: "Week 6 Lessons 1–2.",
+          objectives: [
+            "Probe forms safely using benign markers (`O'Brien`, `<script>`, `=1+1`).",
+            "Confirm zero raw SQL errors or executed scripts appear.",
+            "Respect strict legal authorization boundaries (never scan unauthorized systems).",
+          ],
+          concept: "QA engineers verify standard defensive hygiene safely — never destructive exploits! Benign sentinel strings reveal unescaped HTML rendering, broken SQL quotes, and spreadsheet formula risks immediately.",
+          practicalExample: "Submit `O'Brien` and `=1+1` into sandbox profile/notes fields, confirm literal display + safe quoted CSV export `\"'=1+1\"`.",
+          codeLang: "text",
+          codeExample: `Benign QA Sentinels (Authorized Sandbox Only):\n- Quote handling: O'Brien\n- Escaping check: <b>bold</b>\n- CSV safety:     =1+1`,
+          businessApplication: "Catches everyday encoding and injection flaws without risk to production systems.",
+          commonMistakes: [
+            "Running automated aggressive scanners against third-party or production URLs without written permission.",
+          ],
+          troubleshooting: [
+            "Verify HTML shows literal characters `<b>bold</b>`, not bold text!",
+          ],
+          exercise: "Run benign sentinel checks on authorized sandbox form & export flows and record pass/fail notes.",
+          summary: "Harmless sentinel probes inside authorized sandboxes verify encoding and query safety cleanly.",
+          knowledgeCheck: [
+            "Why use harmless markers like `O'Brien` or `<b>test</b>` instead of destructive payloads?",
+            "Why test exported CSVs with `=1+1`?",
+          ],
+          references: [REF.owasp],
+        }),
+      ],
+      assignment: {
+        title: "Week 6 Assignment — API Auth, RBAC & Isolation Test Matrix",
+        submissionType: "github",
+        instructions: [
+          "Context: Security-focused QA verification on an authorized multi-role sandbox.",
+          "Requirements: Role × Endpoint matrix (anon/unverified/suspended/student/admin), two-account IDOR checks, mass-assignment probe, benign sentinel + CSV safety checks.",
+          "Deliverables: Markdown report + sanitized Postman auth tests.",
+          "Evaluation Rubric: Negative auth depth (40%) · IDOR/tenant rigor (30%) · Sentinel safety & ethics (20%) · Clarity (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 7,
+      title: "SQL & Database Validation for QA Engineers",
+      description: "Verify API mutations, constraints, money math, and zero orphan records directly in PostgreSQL.",
+      estimatedHours: 13,
+      lessons: [
+        buildLesson({
+          title: "SQL Assertions After API Mutations & Exact Money Math",
+          durationMinutes: 60,
+          prerequisites: "Week 5–6 API testing.",
+          objectives: [
+            "Verify created/updated/soft-deleted rows match API responses column-for-column.",
+            "Check integer minor units (`paise`) and `outstanding` calculations precisely.",
+            "Verify audit logs record actor, action, and timestamp.",
+          ],
+          concept: "A frontend toast saying 'Saved!' doesn't prove the database stored the right figure. Querying PostgreSQL directly catches rounding drift, dropped optional fields, and missing audit rows.",
+          practicalExample: "Confirm `final_payable_paise = original - discount - waiver` holds across all records.",
+          codeLang: "sql",
+          codeExample: `select id, original_fee_paise, approved_discount_paise, waiver_amount_paise, final_payable_paise\nfrom public.manual_payments\nwhere final_payable_paise <> greatest(0, original_fee_paise - approved_discount_paise - waiver_amount_paise);`,
+          businessApplication: "Catches subtle financial calculation bugs before ledger reconciliations ever break.",
+          commonMistakes: [
+            "Using read-write admin DB creds casually during read-only QA checks (prefer read-only role!).",
+          ],
+          troubleshooting: [
+            "Zero rows returned by an anomaly-check query = PASS!",
+          ],
+          exercise: "Write 5 anomaly-detection SQL queries verifying fee math, status enums, timestamps, and audit completeness.",
+          summary: "Write anomaly-finding SQL assertions where 0 rows means healthy data integrity.",
+          knowledgeCheck: [
+            "Why should anomaly-check queries return 0 rows when healthy?",
+            "Why prefer a read-only SQL role for QA verification?",
+          ],
+          references: [REF.pg],
+        }),
+        buildLesson({
+          title: "Joins, `LEFT JOIN` Zero Checks & Duplicate/Orphan Detection",
+          durationMinutes: 60,
+          prerequisites: "Week 7 Lesson 1.",
+          objectives: [
+            "Detect duplicate business keys using `GROUP BY ... HAVING COUNT(*) > 1`.",
+            "Find orphaned child records lacking valid parent rows via `LEFT JOIN ... WHERE parent.id IS NULL`.",
+            "Preserve zero-count parents using `COUNT(child.id)`.",
+          ],
+          concept: "Silent bad data accumulates whenever constraints are weak. QA SQL checks catch orphan references, duplicate emails/enrollments, and inflated `COUNT(*)` dashboard bugs immediately.",
+          practicalExample: "Verify zero answer keys are missing for active assessment questions.",
+          codeLang: "sql",
+          codeExample: `select q.id\nfrom public.questions q\nleft join public.assessment_answer_keys k on k.question_id = q.id\nwhere k.question_id is null;`,
+          businessApplication: "Protects assessment fairness and reporting accuracy across live cohorts.",
+          commonMistakes: [
+            "Forgetting `LEFT JOIN` and accidentally missing unmatched records completely!",
+          ],
+          troubleshooting: [
+            "Double-check `WHERE child.id IS NULL` only finds orphans when `child.fk` isn't already constrained as nullable intentionally.",
+          ],
+          exercise: "Write SQL checks for duplicate enrollments, missing answer keys, and zero-enrollment college preservation.",
+          summary: "Join/grouping anomaly queries surface hidden corruption fast.",
+          knowledgeCheck: [
+            "How do you locate questions lacking server-side answer keys?",
+            "What error occurs if you use `COUNT(*)` instead of `COUNT(e.id)` on a LEFT JOIN report?",
+          ],
+          references: [REF.pg],
+        }),
+        buildLesson({
+          title: "Validating Database Constraints & RLS Isolation Directly",
+          durationMinutes: 55,
+          prerequisites: "Week 7 Lessons 1–2.",
+          objectives: [
+            "Confirm `CHECK`, `UNIQUE`, and `NOT NULL` reject bad rows even bypassing the API.",
+            "Test RLS policies with ordinary `anon` / `authenticated` JWT sessions.",
+            "Never validate RLS using `service_role` (which bypasses RLS!).",
+          ],
+          concept: "DB-level tests prove integrity even if a future script or bug bypasses the REST API entirely. Always verify `anon` and Student A read `0` rows of private/foreign tables.",
+          practicalExample: "Query `assessment_answer_keys` using anon key expecting `0` rows.",
+          codeLang: "sql",
+          codeExample: `-- Expect 0 rows returned under anon/student JWT:\nselect count(*) from public.assessment_answer_keys;`,
+          businessApplication: "Guarantees defense-in-depth directly inside PostgreSQL.",
+          commonMistakes: [
+            "Running RLS checks in SQL Editor as `postgres`/`service_role` and wrongly concluding policies work!",
+          ],
+          troubleshooting: [
+            "Use real JWT test users in staging REST calls so PostgreSQL evaluates policies identically to prod.",
+          ],
+          exercise: "Complete SQL + RLS validation script for Mini Project 2.",
+          summary: "Always validate constraints with invalid data and RLS with non-privileged sessions.",
+          knowledgeCheck: [
+            "Why doesn't a passing `service_role` query prove RLS works?",
+            "What does a `UNIQUE` index return on duplicate insert?",
+          ],
+          references: [REF.pg],
+        }),
+      ],
+      assignment: {
+        title: "Week 7 Assignment — Mini Project 2 (API + SQL Validation Pack)",
+        submissionType: "github",
+        instructions: [
+          "Context: Complete Mini Project 2 (`tpl-qa-mini-2-api-db-validation`).",
+          "Requirements: Postman suite (CRUD, auth/RBAC, IDOR, schema, boundary), `sql-validations.sql` (money math, duplicates, orphans, missing keys), clean execution log.",
+          "Deliverables: GitHub repo + Newman/Postman run output + SQL output screenshots (synthetic).",
+          "Evaluation Rubric: API suite rigor (40%) · SQL accuracy (35%) · Secret hygiene (15%) · Docs (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 8,
+      title: "JavaScript & TypeScript Foundations for Test Automation",
+      description: "Build strict TypeScript fluency preparing directly for Playwright automation.",
+      estimatedHours: 13,
+      lessons: [
+        buildLesson({
+          title: "Modern JS Async/Await & Array Helpers for Automation",
+          durationMinutes: 60,
+          prerequisites: "Basic programming.",
+          objectives: [
+            "Use `async/await`, `Promise.all`, destructuring, and `map`/`filter`/`every` fluently.",
+            "Understand why forgetting `await` creates silently passing broken tests!",
+            "Avoid mutable shared globals across test files.",
+          ],
+          concept: "The #1 beginner Playwright bug is forgetting `await` before `expect(loc).toBeVisible()`! The un-awaited Promise evaluates truthy and finishes before the check even runs — yielding false-green tests.",
+          practicalExample: "Check every row title matches a filter using `.every()` and proper `await`.",
+          codeLang: "typescript",
+          codeExample: `const titles = await page.getByRole("heading", { level: 3 }).allTextContents();\nexpect(titles.length).toBeGreaterThan(0);\nexpect(titles.every((t) => t.toLowerCase().includes("qa"))).toBe(true);`,
+          businessApplication: "Prevents silent false-green automation suites that miss broken pages.",
+          commonMistakes: [
+            "Omitting `await` on async Playwright actions/assertions.",
+          ],
+          troubleshooting: [
+            "Enable ESLint `@typescript-eslint/no-floating-promises` to flag forgotten `await` automatically!",
+          ],
+          exercise: "Write 8 small JS/TS exercises processing synthetic API JSON arrays cleanly with `map`/`filter`/`every`/`some`.",
+          summary: "Fluent async/await plus strict `no-floating-promises` prevents false-green automated tests.",
+          knowledgeCheck: [
+            "What happens when you forget `await` before a Playwright assertion?",
+            "What ESLint rule catches un-awaited Promises automatically?",
+          ],
+          references: [REF.ts],
+        }),
+        buildLesson({
+          title: "Strict TypeScript Interfaces, Types & Narrowing for QA",
+          durationMinutes: 60,
+          prerequisites: "Week 8 Lesson 1.",
+          objectives: [
+            "Type API responses, test fixtures, and POM methods cleanly (`strict: true`).",
+            "Use `unknown` + narrowing instead of `any`.",
+            "Create union status types (`'Open' | 'Closed'`) catching typos at compile time.",
+          ],
+          concept: "Strict TypeScript turns refactoring a large automation suite from guesswork into guided compiler safety — misspell a POM method or field name and `tsc` catches it before CI even boots Chromium.",
+          practicalExample: "Type synthetic test user fixtures cleanly with strict roles.",
+          codeLang: "typescript",
+          codeExample: `export type TestRole = "student" | "mentor" | "partner" | "admin";\nexport interface TestAccount {\n  email: string;\n  role: TestRole;\n}`,
+          businessApplication: "Large automation suites stay maintainable for years without silent runtime `undefined` crashes.",
+          commonMistakes: [
+            "Setting `any` everywhere in Playwright specs, losing autocomplete and type checks.",
+          ],
+          troubleshooting: [
+            "Run `npx tsc --noEmit` alongside Playwright tests in CI.",
+          ],
+          exercise: "Convert a plain JS test-data helper into strict TypeScript with interfaces and zero `any`.",
+          summary: "Typed fixtures and POMs catch automation typos instantly before browsers launch.",
+          knowledgeCheck: [
+            "Why prefer union types over plain `string` for test roles?",
+            "What command verifies TS types without emitting JS?",
+          ],
+          references: [REF.ts],
+        }),
+        buildLesson({
+          title: "ES Modules, Config Env Handling & Clean Repo Layout",
+          durationMinutes: 45,
+          prerequisites: "Week 8 Lessons 1–2.",
+          objectives: [
+            "Organize automation repos (`tests/`, `pages/`, `fixtures/`, `utils/`, `docs/`).",
+            "Read `BASE_URL` and test creds strictly from env vars (`.env.example` committed, `.env` gitignored).",
+            "Keep secrets completely out of screenshots and Git logs.",
+          ],
+          concept: "Clean folder structure lets any engineer locate page objects, fixtures, and specs in seconds without digging through giant flat folders.",
+          practicalExample: "Fail fast if `TEST_BASE_URL` is missing instead of accidentally running against localhost when targeting staging.",
+          codeLang: "typescript",
+          codeExample: `export const BASE_URL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";`,
+          businessApplication: "Lets identical specs run locally, in PR previews, and in nightly staging seamlessly.",
+          commonMistakes: [
+            "Hardcoding staging passwords inside `login.spec.ts`.",
+          ],
+          troubleshooting: [
+            "Audit `.gitignore` immediately upon repo init for `.env*`, `playwright-report/`, `test-results/`, `tests/auth/*.json`.",
+          ],
+          exercise: "Scaffold your strict TS automation repo layout with `.env.example` and `.gitignore` ready for Month 3.",
+          summary: "Clean layout and env-driven config prepare your suite cleanly for CI.",
+          knowledgeCheck: [
+            "Why commit `.env.example` but NEVER `.env`?",
+            "Which 3 generated Playwright directories belong in `.gitignore`?",
+          ],
+          references: [REF.ts],
+        }),
+      ],
+      assignment: {
+        title: "Week 8 Assignment — Strict TS QA Helpers & Automation Scaffold",
+        submissionType: "github",
+        instructions: [
+          "Context: Bridge manual/API QA into Playwright TypeScript automation ahead of Round 1 & Month 3.",
+          "Requirements: Strict `tsconfig.json`, typed synthetic fixtures, env config helper, async JSON assertion utilities, clean `.gitignore`, `tsc --noEmit` passing.",
+          "Deliverables: GitHub repo ready for Month 3 Playwright install.",
+          "Evaluation Rubric: Strict TS (40%) · Async hygiene (30%) · Repo/env hygiene (30%).",
+        ].join("\n"),
+      },
+    },
+  ],
+};

@@ -1,0 +1,432 @@
+import { buildLesson } from "./lesson-builder.mjs";
+
+const REF = {
+  pw: { label: "Playwright Intro Docs", url: "https://playwright.dev/docs/intro" },
+  pom: { label: "Playwright Page Object Model", url: "https://playwright.dev/docs/pom" },
+  fix: { label: "Playwright Fixtures", url: "https://playwright.dev/docs/test-fixtures" },
+  trace: { label: "Playwright Trace Viewer", url: "https://playwright.dev/docs/trace-viewer" },
+  api: { label: "Playwright API Testing", url: "https://playwright.dev/docs/api-testing" },
+  a11y: { label: "Playwright Accessibility Testing", url: "https://playwright.dev/docs/accessibility-testing" },
+};
+
+export const month3 = {
+  monthNumber: 3,
+  title: "Playwright Automation, POM & Mini Project 1 Delivery",
+  theme: "Playwright Locators, Auto-Waiting, POM, Fixtures, Trace Viewer & Mini Project 1",
+  outcomes: [
+    "Build reliable Playwright TypeScript specs with zero `waitForTimeout` calls",
+    "Structure maintainable Page Object Models and isolated custom fixtures",
+    "Debug failures rapidly using Playwright Trace Viewer",
+    "Complete Mini Project 1 (E-Commerce Functional Testing) & Round 2",
+  ],
+  weeks: [
+    {
+      weekNumber: 9,
+      title: "Playwright Core: Locators, Auto-Waiting & Strict Assertions",
+      description: "Write fast, readable browser specs resilient to CSS refactors.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Setting Up Playwright Config, Projects & Viewports",
+          durationMinutes: 55,
+          prerequisites: "Month 2 TypeScript.",
+          objectives: [
+            "Configure `playwright.config.ts` with Desktop (`1440×900`) and Mobile (`360×800`) projects.",
+            "Enable `trace: 'retain-on-failure'`, `screenshot: 'only-on-failure'`, and HTML reporter.",
+            "Use `baseURL` from env vars cleanly.",
+          ],
+          concept: "A crisp config standardizes timeouts, retries (`0` locally, `1` in CI), failure traces, and multi-viewport runs across the whole team automatically.",
+          practicalExample: "Define Chromium Desktop + Mobile 360 projects sharing `use.baseURL`.",
+          codeLang: "typescript",
+          codeExample: `import { defineConfig } from "@playwright/test";\nexport default defineConfig({\n  testDir: "./tests",\n  fullyParallel: true,\n  retries: process.env.CI ? 1 : 0,\n  reporter: [["html", { open: "never" }]],\n  use: {\n    baseURL: process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000",\n    trace: "retain-on-failure",\n    screenshot: "only-on-failure",\n  },\n  projects: [\n    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },\n    { name: "mobile-360", use: { viewport: { width: 360, height: 800 } } },\n  ],\n});`,
+          businessApplication: "Catches desktop + mobile layout bugs automatically on every PR.",
+          commonMistakes: [
+            "Setting `retries: 5` locally hiding flaky selectors immediately.",
+          ],
+          troubleshooting: [
+            "Pin browser installs via `npx playwright install --with-deps chromium` inside Linux CI.",
+          ],
+          exercise: "Initialize Playwright config with Desktop + Mobile projects and run a smoke spec asserting zero `pageerror`s.",
+          summary: "Thoughtful config sets fast feedback, mobile checks, and rich failure traces from day one.",
+          knowledgeCheck: [
+            "Why set `retries: 0` locally and low retries in CI?",
+            "Why enable `trace: 'retain-on-failure'`?",
+          ],
+          references: [REF.pw],
+        }),
+        buildLesson({
+          title: "Resilient Accessible Locators & Strict Mode",
+          durationMinutes: 60,
+          prerequisites: "Week 9 Lesson 1.",
+          objectives: [
+            "Prioritize `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`, then `getByTestId`.",
+            "Eliminate brittle XPath and Tailwind utility selectors.",
+            "Scope duplicate-name links cleanly using landmarks (`getByRole('banner')`).",
+          ],
+          concept: "User-facing locators test what users AND screen readers actually perceive — surviving styling churn while catching missing labels and duplicate buttons free of charge.",
+          practicalExample: "Target the header Programs link cleanly without hitting the footer link.",
+          codeLang: "typescript",
+          codeExample: `await page.getByRole("banner").getByRole("link", { name: "Programs" }).click();\nawait expect(page.getByRole("heading", { level: 1, name: /Programs/i })).toBeVisible();`,
+          businessApplication: "Cuts test maintenance hours dramatically across rapidly evolving SaaS UIs.",
+          commonMistakes: [
+            "Using `.nth(3)` or `//div[@class='flex']/button[2]`.",
+          ],
+          troubleshooting: [
+            "Run `npx playwright codegen` solely to explore roles — refine generated lines into clean semantic locators.",
+          ],
+          exercise: "Refactor 6 brittle CSS/XPath selectors into strict landmark-scoped accessible locators.",
+          summary: "Semantic locators yield durable tests and free accessibility checks simultaneously.",
+          knowledgeCheck: [
+            "What causes Playwright strict-mode errors?",
+            "Why put `getByRole` ahead of CSS class selectors?",
+          ],
+          references: [REF.pw],
+        }),
+        buildLesson({
+          title: "Web-First Assertions & Eliminating `waitForTimeout`",
+          durationMinutes: 60,
+          prerequisites: "Week 9 Lesson 2.",
+          objectives: [
+            "Replace manual sleeps with auto-waiting web-first `expect(locator)` assertions.",
+            "Verify error banners, disabled states, URLs, and zero `pageerror`s.",
+            "Prove stability with `--repeat-each=5`.",
+          ],
+          concept: "Playwright auto-retries web-first assertions (`toBeVisible`, `toHaveURL`, `toHaveText`) efficiently every few milliseconds until true or timeout — instant when fast, resilient when loaded.",
+          practicalExample: "Assert submit button disables while saving and error alert appears on HTTP 400.",
+          codeLang: "typescript",
+          codeExample: `await page.getByRole("button", { name: "Submit" }).click();\nawait expect(page.getByRole("alert")).toContainText("valid email");\nawait expect(page).toHaveURL(/\\/contact/);`,
+          businessApplication: "Stops false-red CI pipelines from stalling daily deployments.",
+          commonMistakes: [
+            "Using `expect(await locator.isVisible()).toBe(true)` (instant non-retrying snapshot!).",
+          ],
+          troubleshooting: [
+            "Check whether an assertion passed synchronously because `await` or web-first syntax was skipped.",
+          ],
+          exercise: "Write 5 auto-waiting assertions covering login validation, URL redirect, and mobile overflow.",
+          summary: "Always use `await expect(locator)...` — never fixed sleeps or non-retrying boolean snapshots.",
+          knowledgeCheck: [
+            "Why is `expect(await el.isVisible()).toBe(true)` weaker than `await expect(el).toBeVisible()`?",
+            "How do you verify a new spec isn't flaky before merge?",
+          ],
+          references: [REF.pw],
+        }),
+      ],
+      assignment: {
+        title: "Week 9 Assignment — Accessible Playwright Core Spec Pack",
+        submissionType: "github",
+        instructions: [
+          "Context: Automate 8 core user-facing flows on an authorized local/staging sandbox.",
+          "Requirements: Desktop + 360px Mobile config, accessible locators exclusively, zero `waitForTimeout`, `pageerror` listener, `--repeat-each=3` green log.",
+          "Deliverables: GitHub repo + pass log + HTML report screenshot.",
+          "Evaluation Rubric: Locator craft (35%) · Auto-wait rigor (30%) · Mobile/error coverage (25%) · Config (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 10,
+      title: "Page Object Model (POM) & Custom Fixtures",
+      description: "Scale Playwright suites cleanly across dozens of specs without copy-paste rot.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Designing Lean, Maintainable Page Objects",
+          durationMinutes: 60,
+          prerequisites: "Week 9 Playwright.",
+          objectives: [
+            "Encapsulate page locators and cohesive actions inside typed POM classes.",
+            "Keep test assertions inside spec files so failures read clearly.",
+            "Decompose shared chrome (Navbar, Toast) into reusable component objects.",
+          ],
+          concept: "When a button label changes from 'Apply' to 'Submit Application', POM lets you fix ONE line instead of hunting across 40 spec files. Keep POMs lean — never bury business assertions inside them.",
+          practicalExample: "Clean `LoginPage` wrapping email, password, submit, and error alert locators.",
+          codeLang: "typescript",
+          codeExample: `import type { Page, Locator } from "@playwright/test";\nexport class LoginPage {\n  readonly email: Locator;\n  readonly password: Locator;\n  readonly submitBtn: Locator;\n  constructor(private readonly page: Page) {\n    this.email = page.getByLabel("Email");\n    this.password = page.getByLabel("Password");\n    this.submitBtn = page.getByRole("button", { name: /sign in/i });\n  }\n  async goto() { await this.page.goto("/student/login"); }\n  async signIn(email: string, password: string) {\n    await this.email.fill(email);\n    await this.password.fill(password);\n    await this.submitBtn.click();\n  }\n}`,
+          businessApplication: "Cuts maintenance costs sharply as web products iterate weekly.",
+          commonMistakes: [
+            "Putting unrelated routes inside one 900-line `AppPage` god class.",
+          ],
+          troubleshooting: [
+            "Expose read-only `Locator` properties so specs invoke web-first `expect(login.alert)` directly.",
+          ],
+          exercise: "Refactor Week 9 specs to use 3 focused POM classes (`LoginPage`, `CatalogPage`, `ContactPage`).",
+          summary: "Lean typed POMs isolate UI structure cleanly while specs stay readable and expressive.",
+          knowledgeCheck: [
+            "Why keep assertions mostly inside `.spec.ts` files instead of hiding them in POMs?",
+            "When should shared headers/modals become Component Objects?",
+          ],
+          references: [REF.pom],
+        }),
+        buildLesson({
+          title: "Custom Fixtures & Parallel-Safe Test Data Isolation",
+          durationMinutes: 60,
+          prerequisites: "Week 10 Lesson 1.",
+          objectives: [
+            "Extend `test` using Playwright `test.extend<Fixtures>()`.",
+            "Guarantee automatic teardown after `await use(...)` even when tests fail.",
+            "Eliminate shared mutable accounts/emails colliding under `--fully-parallel`.",
+          ],
+          concept: "Fixtures replace brittle global `beforeAll` state. Each parallel worker receives its own isolated synthetic record, passes it into the test, and cleans it cleanly afterwards — even if an assertion throws!",
+          practicalExample: "Create a typed `loginPage` + unique `runId` fixture powering isolated parallel tests.",
+          codeLang: "typescript",
+          codeExample: `import { test as base } from "@playwright/test";\nimport { LoginPage } from "../pages/login-page";\nexport const test = base.extend<{ loginPage: LoginPage; uniqueTag: string }>({\n  loginPage: async ({ page }, use) => { await use(new LoginPage(page)); },\n  uniqueTag: async ({}, use, info) => { await use(\`qa-\${info.workerIndex}-\${Date.now()}\`); },\n});`,
+          businessApplication: "Lets teams run 8 parallel CI workers safely without mysterious colliding-record flakes.",
+          commonMistakes: [
+            "Using one shared mutable record across 10 specs running concurrently.",
+          ],
+          troubleshooting: [
+            "Run `--workers=4 --fully-parallel --repeat-each=3` immediately after adding fixtures to prove isolation.",
+          ],
+          exercise: "Build reusable POM + isolated-data fixtures and verify parallel execution passes cleanly.",
+          summary: "Scoped fixtures eliminate test-order dependencies and unlock safe parallel CI speed.",
+          knowledgeCheck: [
+            "Does code after `await use(value)` still run if a test fails?",
+            "How does `info.workerIndex` prevent parallel test collisions?",
+          ],
+          references: [REF.fix],
+        }),
+        buildLesson({
+          title: "Trace Viewer Forensics & Network Fault Simulation",
+          durationMinutes: 55,
+          prerequisites: "Week 10 Lessons 1–2.",
+          objectives: [
+            "Read Playwright Trace Viewer timeline, DOM before/after snapshots, Network, and Console.",
+            "Use `page.route()` selectively to verify HTTP 500 / timeout error UI states deterministically.",
+            "Distinguish real product bugs from flaky test assumptions.",
+          ],
+          concept: "Blindly re-running a failed CI test teaches nothing. Trace Viewer lets you scrub every single millisecond — seeing exact DOM state, HTTP status, and error message right when the click failed!",
+          practicalExample: "Simulate HTTP `500` on an inquiry POST via `page.route()` verifying the UI shows a friendly error banner instead of blank screen.",
+          codeLang: "typescript",
+          codeExample: `await page.route("**/api/public/inquiries", (route) =>\n  route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Server error" }) })\n);`,
+          businessApplication: "Verifies resilient error UX cleanly without breaking staging servers.",
+          commonMistakes: [
+            "Over-mocking core backend flows in every E2E test (hiding real integration bugs!).",
+          ],
+          troubleshooting: [
+            "Open local trace zips anytime via `npx playwright show-trace path/to/trace.zip`.",
+          ],
+          exercise: "Add 2 fault-injection UI tests (HTTP 500 & network abort) and capture a Trace Viewer triage note.",
+          summary: "Trace Viewer + targeted `page.route` fault checks turn intermittent debugging into exact forensics.",
+          knowledgeCheck: [
+            "When should `page.route()` mocking be used vs kept real?",
+            "What CLI command opens a saved `.zip` trace locally?",
+          ],
+          references: [REF.trace],
+        }),
+      ],
+      assignment: {
+        title: "Week 10 Assignment — POM + Fixtures + Fault-Injection Suite",
+        submissionType: "github",
+        instructions: [
+          "Context: Upgrade your Playwright suite into scalable POM + Fixtures architecture.",
+          "Requirements: 3+ POM classes, typed custom fixture with worker isolation, 2 `page.route()` error-state tests, zero `waitForTimeout`, parallel repeat-each=3 proof.",
+          "Deliverables: GitHub repo + pass output + Trace Viewer triage screenshot.",
+          "Evaluation Rubric: POM & fixture quality (35%) · Parallel isolation (30%) · Error-state tests (25%) · Trace notes (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 11,
+      title: "Playwright API Testing & Automated Accessibility Checks",
+      description: "Combine `APIRequestContext` speed with automated WCAG smoke checks inside one suite.",
+      estimatedHours: 13,
+      lessons: [
+        buildLesson({
+          title: "Fast Backend Checks with Playwright `APIRequestContext`",
+          durationMinutes: 60,
+          prerequisites: "Week 5 Postman + Week 10 Playwright.",
+          objectives: [
+            "Execute typed GET/POST/PATCH/DELETE calls via Playwright's `request` fixture.",
+            "Seed prerequisites cleanly via API before running focused UI checks.",
+            "Assert exact status codes (`200/201/400/401/403/409`) and error schemas.",
+          ],
+          concept: "Use fast API requests for precondition setup and deep status/RBAC matrices — save browser launches strictly for verifying rendered UI behavior.",
+          practicalExample: "Verify protected admin endpoint returns `401` when unauthenticated in 15ms without rendering a browser.",
+          codeLang: "typescript",
+          codeExample: `test("blocks unauthenticated admin payments read", async ({ request }) => {\n  const res = await request.get("/api/admin/payments");\n  expect(res.status()).toBe(401);\n});`,
+          businessApplication: "Keeps PR security checks blazing fast inside unified TypeScript CI.",
+          commonMistakes: [
+            "Logging in slowly through UI click forms 20 times instead of API/fixture setup.",
+          ],
+          troubleshooting: [
+            "Verify `res.headers()['content-type']` contains `application/json` on API error responses.",
+          ],
+          exercise: "Add 6 unauthenticated + invalid-payload API checks using Playwright `request` fixture.",
+          summary: "`APIRequestContext` merges fast contract/security checks seamlessly into your Playwright suite.",
+          knowledgeCheck: [
+            "Why seed preconditions via API rather than slow UI clicks?",
+            "Why assert exact `401` instead of `expect(res.ok()).toBeFalsy()`?",
+          ],
+          references: [REF.api],
+        }),
+        buildLesson({
+          title: "Automated WCAG Scanning with `@axe-core/playwright`",
+          durationMinutes: 55,
+          prerequisites: "Week 4 A11y + Week 10 Playwright.",
+          objectives: [
+            "Integrate axe rules scanning pages for contrast, ARIA, and label defects.",
+            "Fail CI cleanly on `critical` / `serious` violations.",
+            "Pair automated scans with manual keyboard walkthroughs.",
+          ],
+          concept: "Automated axe scans prevent accessibility regressions (missing `<label>`, low-contrast badges, broken heading order) continuously on every PR — catching easy bugs automatically so humans focus on tab order and meaning.",
+          practicalExample: "Run AxeBuilder checking WCAG 2.1 AA tags on public landing and login pages.",
+          codeLang: "typescript",
+          codeExample: `import AxeBuilder from "@axe-core/playwright";\nconst results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();\nexpect(results.violations).toEqual([]);`,
+          businessApplication: "Sustains accessibility compliance automatically across rapid weekly releases.",
+          commonMistakes: [
+            "Disabling all axe rules globally instead of fixing real contrast or label defects.",
+          ],
+          troubleshooting: [
+            "Print `results.violations.map(v => ({ id: v.id, nodes: v.nodes.length }))` to inspect exact failing DOM nodes quickly.",
+          ],
+          exercise: "Add automated WCAG 2.1 AA checks across 3 key routes plus a short manual keyboard note.",
+          summary: "Automated axe checks guard baseline WCAG rules continuously while humans verify flow and meaning.",
+          knowledgeCheck: [
+            "Does zero axe violations prove 100% WCAG compliance?",
+            "Which WCAG tags correspond to Level A and AA?",
+          ],
+          references: [REF.a11y],
+        }),
+        buildLesson({
+          title: "Test Data Hygiene & Avoiding Sensitive Commits",
+          durationMinutes: 45,
+          prerequisites: "Weeks 9–11.",
+          objectives: [
+            "Keep synthetic test data clearly labeled (`@example.invalid`).",
+            "Keep `storageState`, `.env`, screenshots with tokens, and reports excluded from Git.",
+            "Handle cleanup cleanly so staging DBs stay tidy.",
+          ],
+          concept: "Dirty test data and leaked session files are common junior QA mistakes. Treat test credentials and `storageState` auth JSONs identically to production secrets.",
+          practicalExample: "Audit `.gitignore` and `git ls-files` before every push.",
+          codeLang: "bash",
+          codeExample: `git ls-files | grep -E '(\\.env|storageState|auth/.*\\.json|playwright-report)' || echo "Clean!"`,
+          businessApplication: "Prevents credential exposure and cluttered staging databases.",
+          commonMistakes: [
+            "Committing `playwright/.auth/admin.json` with a live session cookie!",
+          ],
+          troubleshooting: [
+            "If an auth file was ever pushed, revoke/sign out that session and rotate secrets immediately.",
+          ],
+          exercise: "Run the repo hygiene check and verify zero tokens/reports are tracked.",
+          summary: "Synthetic naming, teardown, and strict `.gitignore` keep test repos safe and clean.",
+          knowledgeCheck: [
+            "Why must `storageState` JSON files stay untracked in Git?",
+            "What email domain is safe for synthetic test users?",
+          ],
+          references: [REF.pw],
+        }),
+      ],
+      assignment: {
+        title: "Week 11 Assignment — Unified API, UI & A11y Automation Pack",
+        submissionType: "github",
+        instructions: [
+          "Context: Add `APIRequestContext` security/contract specs and `@axe-core/playwright` scans to your suite.",
+          "Requirements: >=6 API checks (`401/400/404`), 3 WCAG AA axe checks, strict `.gitignore` check passing, parallel clean run.",
+          "Deliverables: GitHub repo PR + pass logs + manual keyboard check notes.",
+          "Evaluation Rubric: API checks (35%) · A11y checks (30%) · Hygiene & cleanup (20%) · Docs (15%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 12,
+      title: "Mini Project 1 Final Delivery & Round 2 Readiness",
+      description: "Close manual e-commerce testing, verify defects, and complete Round 2 practical pack.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Retesting Fixes, Regression Scoping & Exit Check",
+          durationMinutes: 50,
+          prerequisites: "Weeks 1–11.",
+          objectives: [
+            "Verify bugfixes against exact original repro steps + neighboring edge cases.",
+            "Scope targeted regression packs when changes touch shared components.",
+            "Update RTM execution status honestly (Pass / Fail / Blocked / Skipped).",
+          ],
+          concept: "A 'quick 1-line fix' frequently breaks an adjacent rule! Always re-run the original bug steps AND adjacent boundary/regression checks before marking Verified.",
+          practicalExample: "Retesting a coupon minimum-order fix -> check `₹499`, `₹500`, expired code, and stacked discounts too.",
+          codeLang: "markdown",
+          codeExample: `- **Retest:** Original bug repro passes on commit def456\n- **Regression:** Checked adjacent boundaries (499, 500, expired, removed item)\n- **Status:** Verified / Closed`,
+          businessApplication: "Prevents frustrating 'reopened 3 times' ping-pong defects.",
+          commonMistakes: [
+            "Marking `Skipped` or `Blocked` tests silently as `Passed`!",
+          ],
+          troubleshooting: [
+            "Document exact blocker reason and owner for any unexecuted case.",
+          ],
+          exercise: "Update your Mini Project 1 RTM with truthful final statuses and retest notes.",
+          summary: "Honest RTM statuses and adjacent-edge retests lock fixes down permanently.",
+          knowledgeCheck: [
+            "Why check adjacent boundaries while retesting one bugfix?",
+            "Why must `Blocked` never be rolled into `Passed` counts?",
+          ],
+          references: [REF.pw],
+        }),
+        buildLesson({
+          title: "Executive QA Summary Reporting (Zero Vanity Metrics)",
+          durationMinutes: 45,
+          prerequisites: "Week 12 Lesson 1.",
+          objectives: [
+            "Summarize scope, exact test counts, pass/fail/blocked, open defects, and key risks concisely.",
+            "Keep tone neutral, factual, and decision-oriented.",
+            "Highlight untested gaps transparently.",
+          ],
+          concept: "Executives want one honest minute of truth — not 12 pages of green pie charts hiding two critical open auth bugs.",
+          practicalExample: "One-page summary leading directly with Release Recommendation + top 3 open risks.",
+          codeLang: "markdown",
+          codeExample: `## Test Summary (Synthetic Storefront)\n- Executed: 32/32 | Passed: 26 | Failed: 6 | Blocked: 0\n- Open Defects: 1 Critical (coupon double-apply), 2 High, 3 Medium\n- Recommendation: **No-Go** until Critical coupon defect fixed & retested.`,
+          businessApplication: "Gives leadership clear, trustworthy decision support every release cycle.",
+          commonMistakes: [
+            "Burying a Critical open defect on page 4 behind overall '85% pass rate'.",
+          ],
+          troubleshooting: [
+            "Lead with Risk & Recommendation first, raw metrics second.",
+          ],
+          exercise: "Write a 1-page executive summary closing Mini Project 1.",
+          summary: "Lead with risk, exact honest numbers, and actionable recommendations.",
+          knowledgeCheck: [
+            "Why can '90% pass rate' still warrant a **No-Go** call?",
+            "What belongs in the very first section of a QA summary?",
+          ],
+          references: [REF.trace],
+        }),
+        buildLesson({
+          title: "Round 2 Practical Submission Review & AI Disclosure",
+          durationMinutes: 40,
+          prerequisites: "Mini Project 1 complete.",
+          objectives: [
+            "Verify every Round 2 rubric artifact is reproducible and complete.",
+            "Confirm synthetic data hygiene and honest AI usage disclosure.",
+            "Tag repo release cleanly for mentor grading.",
+          ],
+          concept: "Reproducible artifacts + transparent AI disclosure build trust across every formal evaluation.",
+          practicalExample: "Verify fresh clone links work without broken local file references (`C:/Users/...`).",
+          codeLang: "bash",
+          codeExample: `git status\ngit tag -a v1.0.0-qa-mini1 -m "Round 2 / Mini Project 1 QA delivery"`,
+          businessApplication: "Clean handoffs reflect real enterprise QA lead discipline.",
+          commonMistakes: [
+            "Linking local hard-drive screenshot paths instead of repo-committed images!",
+          ],
+          troubleshooting: [
+            "Preview Markdown files directly on GitHub to confirm every relative image and table renders cleanly.",
+          ],
+          exercise: "Verify relative links, complete AI disclosure, and submit Mini Project 1 / Round 2.",
+          summary: "Clean, repo-contained, honestly disclosed evidence makes formal QA review seamless.",
+          knowledgeCheck: [
+            "Why preview rendered Markdown on GitHub before submitting?",
+            "What details belong in an AI usage disclosure?",
+          ],
+          references: [REF.pw],
+        }),
+      ],
+      assignment: {
+        title: "Week 12 Assignment — Mini Project 1 Final Delivery (E-Commerce QA)",
+        submissionType: "github",
+        instructions: [
+          "Context: Formal submission for Mini Project 1 (`tpl-qa-mini-1-ecommerce-functional`).",
+          "Requirements: Test Plan, RTM, 30+ BVA/EP/Decision Table cases, exploratory charters, mobile/cross-browser/a11y checks, >=8 reproducible bugs with redacted DevTools evidence, 1-page Executive Summary, AI disclosure.",
+          "Deliverables: Tagged GitHub repo URL.",
+          "Evaluation Rubric: Test design (35%) · Defect clarity & evidence (35%) · Cross-browser/a11y/mobile (20%) · Executive summary (10%).",
+        ].join("\n"),
+      },
+    },
+  ],
+};

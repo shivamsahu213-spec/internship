@@ -1,0 +1,432 @@
+import { buildLesson } from "./lesson-builder.mjs";
+
+const REF = {
+  ci: { label: "Playwright CI Docs", url: "https://playwright.dev/docs/ci" },
+  ghAct: { label: "GitHub Actions Docs", url: "https://docs.github.com/en/actions" },
+  k6: { label: "Grafana k6 Docs", url: "https://grafana.com/docs/k6/latest/" },
+  vitals: { label: "web.dev — Core Web Vitals", url: "https://web.dev/explore/learn-core-web-vitals" },
+  trace: { label: "Playwright Trace Viewer", url: "https://playwright.dev/docs/trace-viewer" },
+  pw: { label: "Playwright Intro Docs", url: "https://playwright.dev/docs/intro" },
+};
+
+export const month4 = {
+  monthNumber: 4,
+  title: "Performance Basics, CI/CD Integration & Mini Project 3",
+  theme: "k6 Load Testing, Core Web Vitals, Flake Elimination, GitHub Actions & Test Strategy",
+  outcomes: [
+    "Author safe baseline k6 scripts measuring P95 latency & error rate on authorized sandboxes",
+    "Diagnose flaky Playwright suites systematically using Trace Viewer",
+    "Run automated Playwright + artifact upload pipelines inside GitHub Actions CI",
+    "Deliver Mini Project 3 and Round 4 Risk-Based QA Strategy",
+  ],
+  weeks: [
+    {
+      weekNumber: 13,
+      title: "Performance Testing Fundamentals with k6 & Core Web Vitals",
+      description: "Measure real tail latency and frontend vitals safely on authorized staging targets.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Load vs Stress vs Spike vs Soak Testing",
+          durationMinutes: 55,
+          prerequisites: "Months 1–3.",
+          objectives: [
+            "Distinguish Baseline Load, Stress, Spike, and Soak testing objectives.",
+            "Explain why P95/P99 latency exposes user pain hidden by averages.",
+            "Strictly restrict load runs to authorized local/staging targets.",
+          ],
+          concept: "Averages lie! If 90% of requests finish in 50ms and 10% hang for 4 seconds, the average looks 'decent' while 1 in 10 users abandons checkout. Always inspect P95/P99 latency + HTTP error rate alongside throughput.",
+          practicalExample: "Map launch-day exam registration surges to a controlled staging Spike Test.",
+          codeLang: "text",
+          codeExample: `- Load:   Steady expected peak VUs (e.g., 20–50 VUs)\n- Stress: Ramp until degradation / breaking point\n- Spike:  Sudden vertical surge + verify clean recovery\n- Soak:   Moderate load over hours catching leaks`,
+          businessApplication: "Prevents embarrassing launch-day crashes during peak admissions or exam result releases.",
+          commonMistakes: [
+            "Running load scripts against production or third-party sites without explicit written sign-off.",
+          ],
+          troubleshooting: [
+            "Always confirm environment isolation and database backups before ramping VUs beyond baseline.",
+          ],
+          exercise: "Design a safe staging performance test plan naming endpoints, VU targets, P95 thresholds, and stop criteria.",
+          summary: "Pick the right load profile, measure P95/P99 tails, and respect strict sandbox authorization.",
+          knowledgeCheck: [
+            "What defect type does a Soak test uncover that a 30-second Load test misses?",
+            "Why is average latency misleading?",
+          ],
+          references: [REF.k6],
+        }),
+        buildLesson({
+          title: "Writing a Safe Baseline k6 Script with Thresholds",
+          durationMinutes: 60,
+          prerequisites: "Week 13 Lesson 1.",
+          objectives: [
+            "Configure virtual users (`vus`), duration, `check()`, and pass/fail `thresholds`.",
+            "Add realistic `sleep(1)` think time instead of hammering infinitely.",
+            "Verify error rate `< 1%` and `p(95) < 500ms` cleanly.",
+          ],
+          concept: "k6 lets QA express load thresholds directly as code (`http_req_duration: ['p(95)<500']`) returning non-zero exit codes automatically when endpoints regress.",
+          practicalExample: "Baseline read-only check targeting strictly `127.0.0.1:3000`.",
+          codeLang: "javascript",
+          codeExample: `import http from "k6/http";\nimport { check, sleep } from "k6";\nexport const options = {\n  vus: 5,\n  duration: "20s",\n  thresholds: {\n    http_req_failed: ["rate<0.01"],\n    http_req_duration: ["p(95)<500"],\n  },\n};\nexport default function () {\n  const res = http.get(__ENV.BASE_URL + "/programs");\n  check(res, { "status is 200": (r) => r.status === 200 });\n  sleep(1);\n}`,
+          businessApplication: "Catches accidental N+1 queries or missing DB indexes before customers feel sluggish pages.",
+          commonMistakes: [
+            "Omitting `sleep()` causing unrealistic tight loops that saturate local CPU.",
+          ],
+          troubleshooting: [
+            "Run against a **production build** (`npm run build && npm start`), never `next dev`!",
+          ],
+          exercise: "Author a baseline k6 script targeting a local/authorized sandbox read endpoint and capture exact P50/P95/error output.",
+          summary: "Automated k6 thresholds convert performance expectations into objective CI checks.",
+          knowledgeCheck: [
+            "Why add `sleep()` think time inside realistic VU scenarios?",
+            "Why never benchmark `next dev`?",
+          ],
+          references: [REF.k6],
+        }),
+        buildLesson({
+          title: "Core Web Vitals (LCP, INP, CLS) for QA Engineers",
+          durationMinutes: 50,
+          prerequisites: "Week 13 Lesson 2.",
+          objectives: [
+            "Interpret LCP (`<= 2.5s`), INP (`<= 200ms`), and CLS (`<= 0.1`) accurately.",
+            "Report frontend visual/speed bugs with concrete Lighthouse/DevTools evidence.",
+            "Verify optimized WebP images and reserved aspect ratios.",
+          ],
+          concept: "Backend latency is only half of perceived speed. Uncompressed 4 MB hero PNGs tank LCP; un-dimensioned cards jump around (CLS); bloated JS stalls clicks (INP).",
+          practicalExample: "Check `public/images/` asset sizes and verify explicit aspect ratios keep CLS near `0.00`.",
+          codeLang: "markdown",
+          codeExample: `- **LCP <= 2.5s** (Largest Contentful Paint)\n- **INP <= 200ms** (Interaction to Next Paint)\n- **CLS <= 0.1** (Cumulative Layout Shift)`,
+          businessApplication: "Fast, stable mobile pages lift conversion and search rankings directly.",
+          commonMistakes: [
+            "Running Lighthouse in a normal tab packed with browser extensions (distorts scores!).",
+          ],
+          troubleshooting: [
+            "Always run Lighthouse in a clean **Incognito** window against a production build.",
+          ],
+          exercise: "Run an Incognito Lighthouse audit on desktop & mobile for an authorized sandbox site and summarize top 3 bottlenecks.",
+          summary: "Combine backend k6 P95 checks with frontend Core Web Vitals for complete speed QA.",
+          knowledgeCheck: [
+            "Why run Lighthouse in Incognito?",
+            "Which Core Web Vital catches buttons shifting while images load?",
+          ],
+          references: [REF.vitals],
+        }),
+      ],
+      assignment: {
+        title: "Week 13 Assignment — Baseline Performance & Core Web Vitals Report",
+        submissionType: "github",
+        instructions: [
+          "Context: Produce a baseline performance check against an authorized local/staging build.",
+          "Requirements: Safe k6 script (thresholds + sleep + low VUs), exact P50/P95/error output, Incognito Lighthouse Desktop & Mobile snapshot, top 3 improvement findings.",
+          "Deliverables: `perf/` folder + `PERF_REPORT.md` committed cleanly.",
+          "Evaluation Rubric: Script safety & thresholds (40%) · Accuracy of interpretation (35%) · Vitals recommendations (25%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 14,
+      title: "CI/CD Pipelines, Artifact Reporting & Flake Quarantine",
+      description: "Automate Playwright regression runs on every PR with downloadable failure traces.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "GitHub Actions Workflow for Playwright E2E",
+          durationMinutes: 60,
+          prerequisites: "Month 3 Playwright.",
+          objectives: [
+            "Configure `npm ci`, Chromium install, headless test run, and secret env injection.",
+            "Upload `playwright-report/` & traces even on failure (`if: ${{ !cancelled() }}`).",
+            "Keep PR pipelines fast and focused.",
+          ],
+          concept: "If CI throws away failure traces on red runs, debugging becomes pure guesswork! Always upload HTML reports and trace zips when jobs fail so engineers inspect exact DOM/Network state in one click.",
+          practicalExample: "Standard Playwright GitHub Actions workflow preserving failure artifacts for 7 days.",
+          codeLang: "yaml",
+          codeExample: `name: Playwright\non: [push, pull_request]\njobs:\n  e2e:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: "22", cache: "npm" }\n      - run: npm ci\n      - run: npx playwright install --with-deps chromium\n      - run: npx playwright test\n      - uses: actions/upload-artifact@v4\n        if: \${{ !cancelled() }}\n        with: { name: playwright-report, path: playwright-report/, retention-days: 7 }`,
+          businessApplication: "Protects every PR merge automatically with zero manual QA reruns.",
+          commonMistakes: [
+            "Using default `if: success()` on artifact upload (drops failure reports completely!).",
+          ],
+          troubleshooting: [
+            "Verify Linux filename casing matches TypeScript imports verbatim if CI cannot find a module.",
+          ],
+          exercise: "Wire `.github/workflows/playwright.yml` on your Mini Project 3 repo and confirm green run + downloadable report artifact.",
+          summary: "Automated CI with failure-preserving artifacts turns E2E suites into real merge gates.",
+          knowledgeCheck: [
+            "Why add `if: ${{ !cancelled() }}` to Playwright artifact upload?",
+            "Why use `npm ci` in CI pipelines?",
+          ],
+          references: [REF.ci, REF.ghAct],
+        }),
+        buildLesson({
+          title: "Diagnosing & Eliminating Flaky Suites (Round 3 Prep)",
+          durationMinutes: 60,
+          prerequisites: "Week 14 Lesson 1.",
+          objectives: [
+            "Classify failures accurately: Real App Bug vs Test Timing Bug vs Data Collision vs Infra Glitch.",
+            "Fix root causes cleanly instead of adding `.skip` or high retries.",
+            "Quarantine genuinely blocked specs strictly with linked issue + owner.",
+          ],
+          concept: "A flaky suite kills trust fast — devs mash 'Re-run' blindly and accidentally merge a real bug! Eliminate sleeps, isolate data per worker, and prove fixes with `--repeat-each=5`.",
+          practicalExample: "Replace shared-record collisions with worker-scoped unique synthetic IDs.",
+          codeLang: "bash",
+          codeExample: `npx playwright test --fully-parallel --repeat-each=5`,
+          businessApplication: "Restores high-signal CI feedback so every red badge genuinely matters.",
+          commonMistakes: [
+            "Deleting or `.skip`-ping failing assertions without understanding why they failed.",
+          ],
+          troubleshooting: [
+            "Compare Trace Viewer screenshots from passing run vs failing run side-by-side to spot exact timing race.",
+          ],
+          exercise: "Repair 3 intentionally flaky demo specs (sleep, CSS selector, order collision) and attach `--repeat-each=5` proof.",
+          summary: "Treat flake removal as engineering work — diagnose, isolate, fix, and repeat-verify.",
+          knowledgeCheck: [
+            "Name the 4 root-cause buckets for failing CI tests.",
+            "Why is `retries: 5` a dangerous bandage?",
+          ],
+          references: [REF.trace, REF.ci],
+        }),
+        buildLesson({
+          title: "Test Sharding, Smoke Tags & CI Speed Discipline",
+          durationMinutes: 50,
+          prerequisites: "Week 14 Lessons 1–2.",
+          objectives: [
+            "Tag critical smoke specs (`@smoke`) for ultra-fast PR feedback.",
+            "Run full multi-browser regression nightly or sharded across parallel jobs.",
+            "Keep test runtime budgets intentional (<10–12 min PR gate).",
+          ],
+          concept: "Running 400 E2E specs across 3 browsers on every typo PR creates bottlenecks. Tag fast high-risk smoke specs for PR merges and run broader sharded sweeps on main/nightly.",
+          practicalExample: "Filter smoke specs directly with `--grep @smoke`.",
+          codeLang: "bash",
+          codeExample: `npx playwright test --grep @smoke\n# Sharding full suite:\nnpx playwright test --shard=1/2`,
+          businessApplication: "Balances thorough risk coverage against rapid developer iteration speed.",
+          commonMistakes: [
+            "Running 45-minute serial E2E gates blocking tiny PRs.",
+          ],
+          troubleshooting: [
+            "Inspect slowest spec durations in the Playwright HTML report and push heavy setup to API fixtures.",
+          ],
+          exercise: "Add `@smoke` tags + fast-PR vs nightly CI workflow split to Mini Project 3.",
+          summary: "Tiered smoke/nightly tags and sharding keep CI fast even as coverage grows.",
+          knowledgeCheck: [
+            "What CLI flag runs strictly `@smoke`-tagged Playwright specs?",
+            "Why separate PR smoke checks from full nightly sweeps?",
+          ],
+          references: [REF.ci],
+        }),
+      ],
+      assignment: {
+        title: "Week 14 Assignment — Mini Project 3 Final Delivery (Playwright CI Suite)",
+        submissionType: "github",
+        instructions: [
+          "Context: Complete Mini Project 3 (`tpl-qa-mini-3-playwright-regression`).",
+          "Requirements: POM + isolated fixtures, `@smoke` tags, mobile + a11y specs, zero `waitForTimeout`, GitHub Actions CI uploading failure artifacts, `--repeat-each=3` parallel pass log.",
+          "Deliverables: GitHub repo + green Actions run link + HTML report screenshot.",
+          "Evaluation Rubric: Architecture & stability (40%) · CI & artifact setup (30%) · A11y/mobile (20%) · Docs (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 15,
+      title: "Risk-Based QA Strategy & Test Architecture (Round 4 Prep)",
+      description: "Author pragmatic enterprise QA strategies balancing speed, risk, and maintainability.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Enterprise QA Strategy Document Structure",
+          durationMinutes: 60,
+          prerequisites: "Months 1–4.",
+          objectives: [
+            "Cover Scope, Risk Matrix, Pyramid Split, Environments, Test Data, Non-Functionals, CI Gates, and Exit Criteria.",
+            "Articulate clearly what you intentionally choose NOT to automate in E2E.",
+            "Estimate realistic CI duration and maintenance effort.",
+          ],
+          concept: "A senior QA strategy proves judgment — knowing what to skip in UI E2E (visual layout tweaks, volatile third-party embeds, 50 unit permutations) matters as much as knowing what to automate.",
+          practicalExample: "Map 50 endpoints + 4 roles into a lean 12-minute CI strategy.",
+          codeLang: "markdown",
+          codeExample: `- **Scope In:** Auth/RBAC, multi-tenant isolation, core CRUD, mobile 360px, WCAG AA\n- **Scope Out:** Authorized third-party payment UIs, pixel-exact browser chrome diffs\n- **CI Budget:** PR Smoke <= 5m · Nightly Full <= 12m`,
+          businessApplication: "Aligns engineering, product, and leadership around shared quality standards.",
+          commonMistakes: [
+            "Writing 'we will automate 100% of everything' (unrealistic & unmaintainable!).",
+          ],
+          troubleshooting: [
+            "Every strategy sentence should translate cleanly into an executable task or CI gate.",
+          ],
+          exercise: "Author `docs/qa-strategy.md` for your Month 5–6 Enterprise QA Capstone.",
+          summary: "Clear scope, risk tiers, and honest non-goals define mature QA strategies.",
+          knowledgeCheck: [
+            "Why explicitly list what you choose NOT to automate in E2E?",
+            "Why set a concrete CI runtime budget?",
+          ],
+          references: [REF.ci, REF.pw],
+        }),
+        buildLesson({
+          title: "Test Environment & Test Data Management Strategy",
+          durationMinutes: 50,
+          prerequisites: "Week 15 Lesson 1.",
+          objectives: [
+            "Separate dev/staging/prod databases cleanly.",
+            "Design repeatable synthetic seed/cleanup strategies safe for CI.",
+            "Protect staging from accidentally emailing real people or touching live services.",
+          ],
+          concept: "Half of flaky automation traces straight back to dirty shared environments! Isolated synthetic test data with safe `.example.invalid` domains makes every test run reproducible.",
+          practicalExample: "Document seed lifecycle: create unique tenant/user -> run tests -> teardown cleanly.",
+          codeLang: "markdown",
+          codeExample: `- Synthetic emails: \`qa+<worker>-<ts>@example.invalid\`\n- Zero real customer PII in staging\n- Dedicated isolated test database (never prod!)`,
+          businessApplication: "Prevents accidental GDPR/privacy leaks and eliminates data-collision flakes.",
+          commonMistakes: [
+            "Testing against a shared staging DB while 5 teammates manually delete the same test records.",
+          ],
+          troubleshooting: [
+            "Give each parallel worker its own unique prefix to stay collision-free.",
+          ],
+          exercise: "Add a Test Data & Environment Isolation section inside `docs/qa-strategy.md`.",
+          summary: "Clean isolated synthetic data turns unpredictable staging runs into dependable gates.",
+          knowledgeCheck: [
+            "Why should staging databases NEVER contain unmasked customer emails?",
+            "How do unique worker prefixes prevent colliding parallel runs?",
+          ],
+          references: [REF.pw],
+        }),
+        buildLesson({
+          title: "Meaningful QA Metrics vs Vanity Metrics",
+          durationMinutes: 45,
+          prerequisites: "Week 15 Lessons 1–2.",
+          objectives: [
+            "Track high-signal metrics: defect leakage, P0/P1 escape count, CI flake rate, mean time to triage.",
+            "Reject vanity metrics: raw bug count, 'total test cases written', unasserted coverage %.",
+            "Tie metrics cleanly to release decisions.",
+          ],
+          concept: "Goodhart's Law hits QA hard: measure testers by 'bugs filed' and you get 100 petty spacing tickets while a critical auth bypass ships silently!",
+          practicalExample: "Replace 'Total Bugs Filed: 47' with 'Defect Containment %, CI Flake Rate < 2%, Open Criticals = 0'.",
+          codeLang: "markdown",
+          codeExample: `- **High-Signal:** Defect leakage, Flake rate, Auth/Isolation coverage, Retest turnaround\n- **Vanity:** Total raw bugs filed, Lines of test code, 100% pass rate with 10 skipped tests`,
+          businessApplication: "Focuses leadership attention directly on customer reliability and release safety.",
+          commonMistakes: [
+            "Reporting 100% pass rate while quietly omitting 15 skipped/blocked specs.",
+          ],
+          troubleshooting: [
+            "Always display **Executed / Passed / Failed / Blocked / Skipped** side-by-side.",
+          ],
+          exercise: "Define a 5-metric QA scorecard for your Capstone Release Readiness Report.",
+          summary: "Measure risk prevented and reliability — never raw ticket volume.",
+          knowledgeCheck: [
+            "Why is 'total bugs filed' a risky metric?",
+            "Which 5 execution counts belong together on every summary?",
+          ],
+          references: [REF.ci],
+        }),
+      ],
+      assignment: {
+        title: "Week 15 Assignment — Enterprise QA Strategy Pack (Round 4)",
+        submissionType: "github",
+        instructions: [
+          "Context: Formal Round 4-aligned QA Strategy for your Capstone enterprise sandbox.",
+          "Requirements: Risk Matrix, Testing Pyramid allocation, Test Data isolation, Non-Functional thresholds (a11y/k6/security), CI Mermaid diagram, Meaningful Metrics scorecard, Go/No-Go criteria.",
+          "Deliverables: `docs/qa-strategy.md` committed in Capstone repo.",
+          "Evaluation Rubric: Risk & pyramid judgment (35%) · Automation/data design (30%) · Non-functional & metrics (25%) · Clarity (10%).",
+        ].join("\n"),
+      },
+    },
+    {
+      weekNumber: 16,
+      title: "Debugging Lab & Capstone Sprint 1 Kickoff",
+      description: "Complete Round 3 debugging practice and stand up the Capstone QA repository.",
+      estimatedHours: 14,
+      lessons: [
+        buildLesson({
+          title: "Round 3 Practice: Separating Masked App Bugs from Flakes",
+          durationMinutes: 60,
+          prerequisites: "Months 1–4.",
+          objectives: [
+            "Verify every red assertion against the actual running app & API before rewriting selectors!",
+            "Spot loose assertions masking real product bugs (e.g., `toContainText('')` or wrong expected).",
+            "Write atomic RCA notes distinguishing app defect vs test defect.",
+          ],
+          concept: "Never weaken a failing assertion until you verify with your own eyes + DevTools whether the app broke or the test drifted!",
+          practicalExample: "A test checking `status === 201` fails with `200` — inspect API contract before changing the test!",
+          codeLang: "text",
+          codeExample: `Failing Test -> Check Trace + Network + App Contract:\n  1. App violates contract -> REAL BUG (file defect, keep test failing/linked)\n  2. Selector changed / missing wait -> TEST BUG (fix locator/assertion cleanly)`,
+          businessApplication: "Stops teams from accidentally normalizing real production regressions inside test fixes.",
+          commonMistakes: [
+            "Blindly updating expected values in tests just to turn CI green!",
+          ],
+          troubleshooting: [
+            "Cross-check the requirement/contract doc whenever expected vs actual disagrees.",
+          ],
+          exercise: "Triage 4 sample failing test cases classifying App Bug vs Test Bug with written evidence.",
+          summary: "Verify reality first — never rewrite assertions to conceal real product bugs.",
+          knowledgeCheck: [
+            "Why shouldn't you blindly update a failing assertion to match actual output?",
+            "What artifact lets you inspect DOM/network at the exact failure millisecond?",
+          ],
+          references: [REF.trace],
+        }),
+        buildLesson({
+          title: "Capstone Repository Scaffold & RTM Initialization",
+          durationMinutes: 50,
+          prerequisites: "Week 15 Strategy.",
+          objectives: [
+            "Create clean Capstone QA repo (`docs/`, `tests/`, `pages/`, `fixtures/`, `api/`, `sql/`, `perf/`, `defects/`).",
+            "Link requirements straight to planned automated vs manual rows in `docs/rtm.csv`.",
+            "Confirm zero secrets, live tokens, or `.env` files exist.",
+          ],
+          concept: "A disciplined folder layout keeps 4 distinct testing pillars (Manual, API/SQL, Playwright, Perf) cleanly organized for mentor grading and executive handoff.",
+          practicalExample: "Initialize `.github/workflows/ci.yml` right inside Sprint 0.",
+          codeLang: "text",
+          codeExample: `qa-capstone/\n├── docs/ (qa-strategy.md, rtm.csv)\n├── api/ (postman collection + env template)\n├── sql/ (integrity & anomaly checks)\n├── perf/ (k6 baseline)\n├── pages/ fixtures/ tests/ (Playwright POM)\n└── defects/ (markdown reports)`,
+          businessApplication: "Mirrors mature enterprise QA monorepos cleanly.",
+          commonMistakes: [
+            "Dumping all SQL, screenshots, Postman JSON, and specs into one messy root folder.",
+          ],
+          troubleshooting: [
+            "Commit `.env.example` documenting required variables without real values.",
+          ],
+          exercise: "Stand up Capstone QA repo scaffold, initial RTM, and `.gitignore`.",
+          summary: "Clean repo structure keeps multi-layer QA evidence effortless to navigate.",
+          knowledgeCheck: [
+            "Which generated files must always stay excluded from Git?",
+            "Why put `rtm.csv` in place before Month 5 execution starts?",
+          ],
+          references: [REF.pw],
+        }),
+        buildLesson({
+          title: "Month 4 Readiness Gate Review",
+          durationMinutes: 40,
+          prerequisites: "Weeks 13–16.",
+          objectives: [
+            "Confirm Mini Project 2 (API/SQL), Mini Project 3 (Playwright CI), k6 baseline, and Strategy Doc are complete.",
+            "List top 5 highest-risk Capstone modules to attack first in Week 17.",
+            "Prepare Sprint 1 exploratory + automation tickets.",
+          ],
+          concept: "Starting Month 5 with verified toolchains and approved exit criteria ensures zero wasted setup time during supervised execution.",
+          practicalExample: "Review open defects checklist and verify sandbox staging URLs reachable.",
+          codeLang: "markdown",
+          codeExample: `[ ] API/SQL suite ready\n[ ] Playwright POM + CI green\n[ ] Baseline k6 template ready\n[ ] Capstone RTM & Exit Criteria drafted`,
+          businessApplication: "Consistent readiness gates keep release schedules reliable.",
+          commonMistakes: [
+            "Skipping entry checks before starting supervised sprint execution.",
+          ],
+          troubleshooting: [
+            "Resolve any remaining CI or fixture issue right now before Sprint 1 kicks off.",
+          ],
+          exercise: "Complete Month 4 readiness check and finalize Week 17 sprint backlog.",
+          summary: "Ready toolchains and ranked risks make Month 5 execution fast and thorough.",
+          knowledgeCheck: [
+            "Which 3 highest-risk areas should lead Sprint 1 execution?",
+            "Why confirm Exit Criteria before execution starts?",
+          ],
+          references: [REF.ci],
+        }),
+      ],
+      assignment: {
+        title: "Week 16 Assignment — Flake Triage Note & Capstone QA Scaffold",
+        submissionType: "github",
+        instructions: [
+          "Context: Close Month 4 cleanly ahead of supervised Capstone execution.",
+          "Requirements: 4-case App Bug vs Test Bug triage report, clean Capstone repo scaffold, initial `docs/rtm.csv`, `.env.example`, `.gitignore`.",
+          "Deliverables: Capstone repo URL + triage Markdown report.",
+          "Evaluation Rubric: Triage rigor (40%) · Repo layout & hygiene (35%) · RTM clarity (25%).",
+        ].join("\n"),
+      },
+    },
+  ],
+};

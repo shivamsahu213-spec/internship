@@ -3,15 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { getApprovedImagePaths } from "@/lib/image-registry";
 
-/**
- * Explicit allowlist of approved local image files placed inside public/images/.
- * Prevents the browser from issuing HTTP 404 network requests for pending assets.
- * Add each exact web path (e.g., "/images/home/hero-learning-studio.webp") after approval.
- */
-export const APPROVED_IMAGE_PATHS = new Set<string>([
-  // Example: "/images/home/hero-learning-studio.webp",
-]);
+const APPROVED_PATHS = getApprovedImagePaths();
 
 export function EditorialImage({
   src,
@@ -29,9 +23,8 @@ export function EditorialImage({
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  const isApproved = APPROVED_IMAGE_PATHS.has(src);
 
-  if (!isApproved || failed) {
+  if (!APPROVED_PATHS.has(src) || failed) {
     return (
       <div
         className={cn(

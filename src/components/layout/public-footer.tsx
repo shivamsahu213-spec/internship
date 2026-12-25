@@ -40,6 +40,8 @@ export function PublicFooter() {
               <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
               <li><Link href="/refund-policy" className="hover:text-white transition-colors">Refund Policy</Link></li>
+              <li><Link href="/academic-integrity" className="hover:text-white transition-colors">Academic Integrity</Link></li>
+              <li><Link href="/code-of-conduct" className="hover:text-white transition-colors">Code of Conduct</Link></li>
             </ul>
           </div>
         </div>

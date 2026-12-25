@@ -5,10 +5,14 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Renders optimized Next.js Image when the asset exists under public/images,
- * or falls back gracefully to a restrained editorial navy/slate architectural frame
- * (zero broken links, zero random stock URLs).
+ * Explicit allowlist of approved local image files placed inside public/images/.
+ * Prevents the browser from issuing HTTP 404 network requests for pending assets.
+ * Add each exact web path (e.g., "/images/home/hero-learning-studio.webp") after approval.
  */
+export const APPROVED_IMAGE_PATHS = new Set<string>([
+  // Example: "/images/home/hero-learning-studio.webp",
+]);
+
 export function EditorialImage({
   src,
   alt,
@@ -25,8 +29,9 @@ export function EditorialImage({
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const isApproved = APPROVED_IMAGE_PATHS.has(src);
 
-  if (failed) {
+  if (!isApproved || failed) {
     return (
       <div
         className={cn(

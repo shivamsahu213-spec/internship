@@ -20,8 +20,30 @@ const registerSchema = z.object({
   consent: z.literal(true),
 });
 
+// Lightweight per-IP sliding window guard (serverless instance scoped; complement with edge WAF/CAPTCHA in prod)
+const regWindow = new Map<string, { count: number; resetAt: number }>();
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = regWindow.get(key);
+  if (!entry || now > entry.resetAt) {
+    regWindow.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    return true;
+  }
+  if (entry.count >= 10) return false;
+  entry.count += 1;
+  return true;
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (!checkRateLimit(ip)) {
+      return NextResponse.json(
+        { error: "Too many registration attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": "900" } }
+      );
+    }
+
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
@@ -73,11 +95,43 @@ export async function POST(req: NextRequest) {
       matchedCollegeCode = col.code;
     }
 
-    // Lookup program (optional if DB not yet seeded)
+    // Validate program exists and check enrollment eligibility
     const { data: program } = await admin
       .from("programs")
-      .select("id, fee_paise, company_allocation_paise, institution_allocation_paise, title")
+      .select("id, status, fee_paise, company_allocation_paise, institution_allocation_paise, title")
       .eq("slug", data.programSlug)
+      .maybeSingle();
+
+    if (!program || ["Draft", "Under Review", "Archived"].includes(program.status)) {
+      return NextResponse.json(
+        { error: "Selected program is not currently accepting applications." },
+        { status: 400 }
+      );
+    }
+
+    const isExpressionOfInterest = program.status === "Coming Soon";
+
+    // Block duplicate profile emails clearly before Auth user creation
+    const normalizedEmail = data.email.toLowerCase();
+    const { data: existingProfile } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+    if (existingProfile) {
+      return NextResponse.json(
+        { error: "An account with this email already exists. Please sign in instead." },
+        { status: 409 }
+      );
+    }
+
+    // Lookup current published curriculum version so enrollments pin permanently
+    const { data: currentVer } = await admin
+      .from("program_versions")
+      .select("id")
+      .eq("program_id", program.id)
+      .eq("is_current", true)
+      .not("published_at", "is", null)
       .maybeSingle();
 
     // ALWAYS enforce role_code = 'student' — ignore any client attempt to escalate!
@@ -161,12 +215,15 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     const enrRef = `ENR-${new Date().getFullYear()}-${userId.slice(0, 8).toUpperCase()}`;
-    if (program) {
+    // Coming Soon programs capture an expression of interest (student_application only)
+    // and never create a misleading paid enrollment commitment.
+    if (!isExpressionOfInterest) {
       await admin.from("enrollments").insert({
         enrollment_ref: enrRef,
         student_id: userId,
         college_id: collegeId,
         program_id: program.id,
+        program_version_id: currentVer?.id ?? null,
         application_id: appRow?.id ?? null,
         fee_paise: program.fee_paise,
         company_allocation_snapshot_paise: program.company_allocation_paise,
@@ -206,13 +263,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       applicationRef: appRef,
-      enrollmentRef: enrRef,
+      enrollmentRef: isExpressionOfInterest ? null : enrRef,
+      expressionOfInterest: isExpressionOfInterest,
       accountStatus: "Active",
       applicationStatus: "Submitted",
-      paymentStatus: "Pending",
-      enrollmentStatus: "Pending Activation",
-      message:
-        "Your internship application has been received. Your learning workspace will be activated after enrollment and payment verification.",
+      paymentStatus: isExpressionOfInterest ? "Not Required" : "Pending",
+      enrollmentStatus: isExpressionOfInterest ? "Waitlisted" : "Pending Activation",
+      message: isExpressionOfInterest
+        ? "Thank you — your expression of interest has been recorded. Verify your email to stay notified when enrollment opens."
+        : "Your internship application has been received. Please verify your email. Your learning workspace will be activated after enrollment and payment verification.",
     });
   } catch (err) {
     return NextResponse.json(

@@ -199,6 +199,7 @@ async function seedProgram(programDir) {
     return {
       id,
       program_id: programId,
+      program_version_id: resolvedVersionId, // Explicit migration 007 version FK!
       module_id: anchorModuleId, // Anchored to Draft v2 module -> strictly isolated from v1!
       round_number: a.roundNumber,
       round_name: a.roundName,
@@ -279,6 +280,8 @@ async function seedProgram(programDir) {
     slug: p.slug,
     name: p.name,
     category: p.category,
+    program_id: programId, // Explicit migration 007 link
+    program_version_id: resolvedVersionId, // Explicit migration 007 version FK!
     client_context: p.clientContext || "Generic Synthetic Sandbox — Educational Use Only",
     description: p.description,
     tech_stack: p.techStack,

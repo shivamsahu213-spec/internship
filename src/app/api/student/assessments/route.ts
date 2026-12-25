@@ -11,9 +11,22 @@ export async function GET() {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "DB unavailable" }, { status: 500 });
 
+  // Enforce email verification before serving restricted assessment content
+  if (auth.actor.role === "student") {
+    const { data: authUser } = await admin.auth.admin.getUserById(auth.actor.userId);
+    if (!authUser?.user?.email_confirmed_at) {
+      return NextResponse.json({
+        activated: false,
+        error: "Please verify your email address before accessing assessments.",
+        assessments: [],
+        attempts: [],
+      }, { status: 403 });
+    }
+  }
+
   const { data: enr } = await admin
     .from("enrollments")
-    .select("id, program_id, enrollment_status")
+    .select("id, program_id, program_version_id, enrollment_status")
     .eq("student_id", auth.actor.userId)
     .order("enrolled_at", { ascending: false })
     .limit(1)
@@ -23,21 +36,25 @@ export async function GET() {
     return NextResponse.json({ activated: false, assessments: [], attempts: [] });
   }
 
-  // Determine the student's active/assigned published version modules so Draft v2
-  // assessments (anchored to inactive modules or unpublished versions) never leak.
-  const { data: currentVer } = await admin
-    .from("program_versions")
-    .select("id")
-    .eq("program_id", enr.program_id)
-    .eq("is_current", true)
-    .maybeSingle();
+  // Scope strictly to the enrollment's pinned program_version_id (fallback to published current version)
+  let assignedVersionId = enr.program_version_id as string | null;
+  if (!assignedVersionId) {
+    const { data: currentVer } = await admin
+      .from("program_versions")
+      .select("id")
+      .eq("program_id", enr.program_id)
+      .eq("is_current", true)
+      .not("published_at", "is", null)
+      .maybeSingle();
+    assignedVersionId = currentVer?.id ?? null;
+  }
 
   const allowedModuleIds = new Set<string>();
-  if (currentVer) {
+  if (assignedVersionId) {
     const { data: activeMonths } = await admin
       .from("curriculum_months")
       .select("id, modules(id, is_active)")
-      .eq("program_version_id", currentVer.id)
+      .eq("program_version_id", assignedVersionId)
       .eq("is_active", true);
     for (const m of activeMonths ?? []) {
       for (const mod of (m.modules ?? []) as { id: string; is_active: boolean }[]) {
@@ -49,13 +66,13 @@ export async function GET() {
   // Strictly NEVER return correct_indices or assessment_answer_keys to student clients!
   const { data: rawAssessments } = await admin
     .from("assessments")
-    .select("id, module_id, round_number, round_name, title, description, assessment_type, pass_score_pct, time_limit_minutes, max_attempts, is_practice, ai_disclosure_required, dataset_version, questions(id, prompt, question_type, options, points, order_index)")
+    .select("id, program_version_id, module_id, round_number, round_name, title, description, assessment_type, pass_score_pct, time_limit_minutes, max_attempts, is_practice, ai_disclosure_required, dataset_version, questions(id, prompt, question_type, options, points, order_index)")
     .eq("program_id", enr.program_id)
     .order("round_number");
 
-  // Keep only unanchored current-version assessments (module_id null and not a v2 draft marker)
-  // OR assessments explicitly linked to an active module in the student's current version.
+  // Strict version match: prefer explicit program_version_id (migration 007); also honor active module linkage.
   const assessments = (rawAssessments ?? []).filter((a) => {
+    if (a.program_version_id && assignedVersionId) return a.program_version_id === assignedVersionId;
     if (a.module_id) return allowedModuleIds.has(a.module_id);
     return !String(a.dataset_version ?? "").includes("-v2-");
   });
@@ -88,9 +105,14 @@ export async function POST(req: NextRequest) {
   const parsed = submitSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid submission" }, { status: 400 });
 
+  const { data: authUser } = await admin.auth.admin.getUserById(auth.actor.userId);
+  if (!authUser?.user?.email_confirmed_at) {
+    return NextResponse.json({ error: "Please verify your email address before submitting assessments." }, { status: 403 });
+  }
+
   const { data: enr } = await admin
     .from("enrollments")
-    .select("id, program_id, enrollment_status")
+    .select("id, program_id, program_version_id, enrollment_status")
     .eq("student_id", auth.actor.userId)
     .eq("enrollment_status", "Active")
     .limit(1)
@@ -99,11 +121,14 @@ export async function POST(req: NextRequest) {
 
   const { data: asmt } = await admin
     .from("assessments")
-    .select("id, program_id, module_id, dataset_version, pass_score_pct, max_attempts, questions(id, points)")
+    .select("id, program_id, program_version_id, module_id, dataset_version, pass_score_pct, max_attempts, questions(id, points)")
     .eq("id", parsed.data.assessmentId)
     .single();
   if (!asmt || asmt.program_id !== enr.program_id) {
     return NextResponse.json({ error: "Assessment not found for your program." }, { status: 404 });
+  }
+  if (enr.program_version_id && asmt.program_version_id && asmt.program_version_id !== enr.program_version_id) {
+    return NextResponse.json({ error: "Assessment does not belong to your assigned curriculum version." }, { status: 403 });
   }
   if (!asmt.module_id && String(asmt.dataset_version ?? "").includes("-v2-")) {
     return NextResponse.json({ error: "Draft assessment version is not open for submission." }, { status: 403 });

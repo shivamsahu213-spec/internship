@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRoles } from "@/lib/supabase/auth-helpers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { checkProgramReadiness } from "@/lib/program-readiness";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,21 @@ export async function PATCH(req: NextRequest) {
   const parsed = patchSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid program update" }, { status: 400 });
   const { id, ...patch } = parsed.data;
+
+  // Enforce server-side readiness checks before opening paid enrollment or marking Active
+  if (patch.status && ["Enrollment Open", "Active"].includes(patch.status)) {
+    const readiness = await checkProgramReadiness(admin, id);
+    if (!readiness.ready) {
+      return NextResponse.json(
+        {
+          error: `Program is not ready for "${patch.status}". Complete readiness prerequisites first.`,
+          blockers: readiness.blockers,
+          checks: readiness.checks,
+        },
+        { status: 409 }
+      );
+    }
+  }
 
   const { data, error } = await admin.from("programs").update(patch).eq("id", id).select("*").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

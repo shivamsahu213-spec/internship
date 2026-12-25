@@ -11,9 +11,21 @@ export async function GET() {
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "DB unavailable" }, { status: 500 });
 
+  // Enforce email verification before serving restricted academic content
+  if (auth.actor.role === "student") {
+    const { data: authUser } = await admin.auth.admin.getUserById(auth.actor.userId);
+    if (!authUser?.user?.email_confirmed_at) {
+      return NextResponse.json({
+        activated: false,
+        lockReason: "Please verify your email address before accessing academic lessons.",
+        months: [],
+      }, { status: 403 });
+    }
+  }
+
   const { data: enr } = await admin
     .from("enrollments")
-    .select("id, program_id, enrollment_status, payment_status, attendance_pct, avg_score_pct, overall_progress_pct, programs(title, slug)")
+    .select("id, program_id, program_version_id, enrollment_status, payment_status, attendance_pct, avg_score_pct, overall_progress_pct, programs(title, slug)")
     .eq("student_id", auth.actor.userId)
     .order("enrolled_at", { ascending: false })
     .limit(1)
@@ -27,19 +39,26 @@ export async function GET() {
     });
   }
 
-  const { data: ver } = await admin
-    .from("program_versions")
-    .select("id")
-    .eq("program_id", enr.program_id)
-    .eq("is_current", true)
-    .maybeSingle();
+  // Permanently pin students to their enrollment's assigned program_version_id
+  // instead of silently migrating them when a newer version is published.
+  let versionId = enr.program_version_id as string | null;
+  if (!versionId) {
+    const { data: ver } = await admin
+      .from("program_versions")
+      .select("id")
+      .eq("program_id", enr.program_id)
+      .eq("is_current", true)
+      .not("published_at", "is", null)
+      .maybeSingle();
+    versionId = ver?.id ?? null;
+  }
 
-  if (!ver) return NextResponse.json({ activated: true, enrollment: enr, months: [] });
+  if (!versionId) return NextResponse.json({ activated: true, enrollment: enr, months: [] });
 
   const { data: months } = await admin
     .from("curriculum_months")
     .select("id, month_number, title, theme, outcomes, modules(id, order_index, title, description, estimated_hours, lessons(id, order_index, title, lesson_type, duration_minutes, summary, content, resource_url))")
-    .eq("program_version_id", ver.id)
+    .eq("program_version_id", versionId)
     .eq("is_active", true)
     .order("month_number");
 

@@ -107,13 +107,35 @@ export async function POST(req: NextRequest) {
 
   const { data: enr } = await admin
     .from("enrollments")
-    .select("id, enrollment_status")
+    .select("id, program_id, enrollment_status")
     .eq("student_id", auth.actor.userId)
     .eq("enrollment_status", "Active")
     .limit(1)
     .maybeSingle();
 
   if (!enr) return NextResponse.json({ error: "Active enrollment required." }, { status: 403 });
+
+  // Verify the lesson belongs to the student's active program & current published version
+  const { data: lessonRow } = await admin
+    .from("lessons")
+    .select("id, is_active, modules(is_active, curriculum_months(is_active, program_versions(program_id, is_current)))")
+    .eq("id", parsed.data.lessonId)
+    .maybeSingle();
+
+  const modInfo = lessonRow?.modules as {
+    is_active?: boolean;
+    curriculum_months?: { is_active?: boolean; program_versions?: { program_id?: string; is_current?: boolean } };
+  } | null;
+  const pv = modInfo?.curriculum_months?.program_versions;
+  if (
+    !lessonRow?.is_active ||
+    !modInfo?.is_active ||
+    !modInfo?.curriculum_months?.is_active ||
+    !pv?.is_current ||
+    pv?.program_id !== enr.program_id
+  ) {
+    return NextResponse.json({ error: "Lesson is not part of your active published curriculum." }, { status: 403 });
+  }
 
   const d = parsed.data;
   const { error } = await admin.from("lesson_progress").upsert(

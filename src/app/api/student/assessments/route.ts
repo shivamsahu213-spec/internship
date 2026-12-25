@@ -23,12 +23,42 @@ export async function GET() {
     return NextResponse.json({ activated: false, assessments: [], attempts: [] });
   }
 
+  // Determine the student's active/assigned published version modules so Draft v2
+  // assessments (anchored to inactive modules or unpublished versions) never leak.
+  const { data: currentVer } = await admin
+    .from("program_versions")
+    .select("id")
+    .eq("program_id", enr.program_id)
+    .eq("is_current", true)
+    .maybeSingle();
+
+  let allowedModuleIds = new Set<string>();
+  if (currentVer) {
+    const { data: activeMonths } = await admin
+      .from("curriculum_months")
+      .select("id, modules(id, is_active)")
+      .eq("program_version_id", currentVer.id)
+      .eq("is_active", true);
+    for (const m of activeMonths ?? []) {
+      for (const mod of (m.modules ?? []) as { id: string; is_active: boolean }[]) {
+        if (mod.is_active) allowedModuleIds.add(mod.id);
+      }
+    }
+  }
+
   // Strictly NEVER return correct_indices or assessment_answer_keys to student clients!
-  const { data: assessments } = await admin
+  const { data: rawAssessments } = await admin
     .from("assessments")
-    .select("id, round_number, round_name, title, description, assessment_type, pass_score_pct, time_limit_minutes, max_attempts, is_practice, ai_disclosure_required, questions(id, prompt, question_type, options, points, order_index)")
+    .select("id, module_id, round_number, round_name, title, description, assessment_type, pass_score_pct, time_limit_minutes, max_attempts, is_practice, ai_disclosure_required, dataset_version, questions(id, prompt, question_type, options, points, order_index)")
     .eq("program_id", enr.program_id)
     .order("round_number");
+
+  // Keep only unanchored current-version assessments (module_id null and not a v2 draft marker)
+  // OR assessments explicitly linked to an active module in the student's current version.
+  const assessments = (rawAssessments ?? []).filter((a) => {
+    if (a.module_id) return allowedModuleIds.has(a.module_id);
+    return !String(a.dataset_version ?? "").includes("-v2-");
+  });
 
   const { data: attempts } = await admin
     .from("assessment_attempts")
@@ -60,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   const { data: enr } = await admin
     .from("enrollments")
-    .select("id, enrollment_status")
+    .select("id, program_id, enrollment_status")
     .eq("student_id", auth.actor.userId)
     .eq("enrollment_status", "Active")
     .limit(1)
@@ -69,10 +99,26 @@ export async function POST(req: NextRequest) {
 
   const { data: asmt } = await admin
     .from("assessments")
-    .select("id, pass_score_pct, max_attempts, questions(id, points)")
+    .select("id, program_id, module_id, dataset_version, pass_score_pct, max_attempts, questions(id, points)")
     .eq("id", parsed.data.assessmentId)
     .single();
-  if (!asmt) return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
+  if (!asmt || asmt.program_id !== enr.program_id) {
+    return NextResponse.json({ error: "Assessment not found for your program." }, { status: 404 });
+  }
+  if (!asmt.module_id && String(asmt.dataset_version ?? "").includes("-v2-")) {
+    return NextResponse.json({ error: "Draft assessment version is not open for submission." }, { status: 403 });
+  }
+  if (asmt.module_id) {
+    const { data: mod } = await admin
+      .from("modules")
+      .select("id, is_active, curriculum_months(is_active, program_versions(is_current))")
+      .eq("id", asmt.module_id)
+      .maybeSingle();
+    const cm = mod?.curriculum_months as { is_active?: boolean; program_versions?: { is_current?: boolean } } | null;
+    if (!mod?.is_active || !cm?.is_active || !cm?.program_versions?.is_current) {
+      return NextResponse.json({ error: "Assessment belongs to an unpublished curriculum version." }, { status: 403 });
+    }
+  }
 
   const qList = (asmt.questions ?? []) as { id: string; points: number }[];
   const qIds = qList.map((q) => q.id);

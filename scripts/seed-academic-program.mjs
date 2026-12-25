@@ -186,18 +186,20 @@ async function seedProgram(programDir) {
   await upsert("lessons", lessonRows, "id");
   await upsert("assignments", assignmentRows, "id");
 
-  // 5. Upsert / enrich 6 formal assessment rounds (reuse existing IDs for program_id + round_number to avoid duplicates)
-  const existingAssessments = await sb(`assessments?program_id=eq.${programId}&select=id,round_number`);
-  const existingAssessByRound = Object.fromEntries(existingAssessments.map((a) => [a.round_number, a.id]));
+  // 5. Upsert dedicated v2 formal assessment rounds anchored to Draft v2 weekly modules
+  //    (NEVER overwrite or mix questions with legacy v1 assessments where module_id is null!)
+  const anchorWeekByRound = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 24 };
   const assessmentIdByRound = {};
 
   const assessmentRows = assessments.map((a) => {
-    const id = existingAssessByRound[a.roundNumber] || stableId(`${programMeta.slug}:assessment:round:${a.roundNumber}`);
+    const id = stableId(`${programMeta.slug}:v${programMeta.versionNumber}:assessment:round:${a.roundNumber}`);
+    const anchorWeek = anchorWeekByRound[a.roundNumber] || 1;
+    const anchorModuleId = stableId(`${programMeta.slug}:v${programMeta.versionNumber}:week:${String(anchorWeek).padStart(2, "0")}`);
     assessmentIdByRound[a.roundNumber] = id;
     return {
       id,
       program_id: programId,
-      module_id: null,
+      module_id: anchorModuleId, // Anchored to Draft v2 module -> strictly isolated from v1!
       round_number: a.roundNumber,
       round_name: a.roundName,
       title: a.title,
@@ -210,25 +212,19 @@ async function seedProgram(programDir) {
       rubric: a.rubric,
       is_practice: false,
       ai_disclosure_required: a.aiDisclosureRequired ?? true,
-      dataset_version: a.datasetVersion || `${programMeta.slug}-v2`,
+      dataset_version: a.datasetVersion || `${programMeta.slug}-v${programMeta.versionNumber}-r${a.roundNumber}`,
     };
   });
   await upsert("assessments", assessmentRows, "id");
 
-  // 6. Seed 100+ Round 1 questions + 30+ Round 6 viva questions (keeping existing v1 questions untouched only if no overlap; better: use deterministic IDs and preserve v1 rows safely? Let's remove ONLY duplicate legacy R1 rows? NO — never delete blindly; instead check existing count and append at order_index >= 100 or match deterministic IDs!)
-  const existingR1 = await sb(`questions?assessment_id=eq.${assessmentIdByRound[1]}&select=id,prompt`);
-  const existingPromptsR1 = new Set(existingR1.map((q) => q.prompt.trim().toLowerCase()));
-
+  // 6. Seed strictly isolated v2 Round 1 questions + Round 6 viva questions (NEVER mixed with v1!)
   const qRows = [];
   const keyRows = [];
-  let r1Order = 10; // Reserve 1..9 for existing v1 questions
+  let r1Order = 1;
 
   for (let i = 0; i < round1Questions.length; i++) {
     const q = round1Questions[i];
-    const qid = stableId(`${programMeta.slug}:v2:r1:q:${String(i + 1).padStart(3, "0")}`);
-    // Skip if exact same prompt already exists under a DIFFERENT (legacy v1) ID
-    const alreadyExistsLegacy = existingR1.some((eq) => eq.prompt.trim().toLowerCase() === q.prompt.trim().toLowerCase() && eq.id !== qid);
-    if (alreadyExistsLegacy) continue;
+    const qid = stableId(`${programMeta.slug}:v${programMeta.versionNumber}:r1:q:${String(i + 1).padStart(3, "0")}`);
 
     qRows.push({
       id: qid,
@@ -253,7 +249,7 @@ async function seedProgram(programDir) {
   let r6Order = 1;
   for (let i = 0; i < vivaQuestions.length; i++) {
     const v = vivaQuestions[i];
-    const qid = stableId(`${programMeta.slug}:v2:r6:viva:${String(i + 1).padStart(3, "0")}`);
+    const qid = stableId(`${programMeta.slug}:v${programMeta.versionNumber}:r6:viva:${String(i + 1).padStart(3, "0")}`);
     qRows.push({
       id: qid,
       assessment_id: assessmentIdByRound[6],
@@ -343,7 +339,7 @@ async function seedProgram(programDir) {
   console.log(`Lessons:          ${vLessons.length} (active=${vLessons.filter((x) => x.is_active).length}, draft=${vLessons.filter((x) => !x.is_active).length})`);
   console.log(`Assignments:      ${vAssign.length}`);
   console.log(`Assessments:      ${Object.keys(assessmentIdByRound).length} rounds (R1..R6)`);
-  console.log(`R1 Questions:     ${vR1Q.length} (includes ${existingPromptsR1.size} pre-existing v1 prompts if distinct)`);
+  console.log(`R1 Questions:     ${vR1Q.length} (strictly isolated v${programMeta.versionNumber})`);
   console.log(`R6 Viva Qs:       ${vR6Q.length}`);
   console.log(`Answer Keys:      ${vKeys.length} (server-only)`);
   console.log(`Project Tpls:     ${dbProjs.length}`);

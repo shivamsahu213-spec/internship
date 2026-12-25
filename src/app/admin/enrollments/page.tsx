@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { StatusBadge } from "@/components/ui/misc";
 import { toast } from "sonner";
 
@@ -54,7 +55,12 @@ export default function AdminEnrollmentsPage() {
                   <td className="p-3 text-xs">{r.programs?.title ?? "—"}</td>
                   <td className="p-3"><StatusBadge status={r.payment_status} /></td>
                   <td className="p-3"><StatusBadge status={r.enrollment_status} /></td>
-                  <td className="p-3">
+                  <td className="p-3 flex flex-wrap gap-1.5">
+                    {r.payment_status !== "Paid" && r.payment_status !== "Waived" && (
+                      <Link href="/admin/payments" className="inline-flex h-8 items-center rounded border border-[#10243A] px-2.5 text-xs font-medium text-[#10243A]">
+                        Record Payment
+                      </Link>
+                    )}
                     {r.enrollment_status === "Pending Activation" && (
                       <button onClick={() => activate(r.id)} className="h-8 rounded bg-[#137F78] px-3 text-xs font-medium text-white cursor-pointer">Activate</button>
                     )}

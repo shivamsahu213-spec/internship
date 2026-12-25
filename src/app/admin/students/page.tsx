@@ -24,13 +24,10 @@ export default function AdminStudentsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/portal/admin")
-      .then((r) => r.json())
-      .then(() => fetch("/api/admin/financials"))
-      .then(async () => {
-        const res = await fetch("/api/portal/partner");
-        if (!res.ok) throw new Error("Unable to load student enrollments.");
+    fetch("/api/admin/enrollments")
+      .then(async (res) => {
         const j = await res.json();
+        if (!res.ok) throw new Error(j.error || "Unable to load student enrollments.");
         setRows(j.enrollments ?? []);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Error"))

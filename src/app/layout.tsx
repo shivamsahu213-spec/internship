@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
-import { DemoStoreProvider } from "@/lib/demo-store";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,23 +9,28 @@ const inter = Inter({
   display: "swap",
 });
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
-    default: "SynoStack Campus — Learn. Build. Experience.",
+    default: "SynoStack Campus — Industrial Training & Supervised Internships",
     template: "%s | SynoStack Campus",
   },
   description:
-    "Bridge the gap between academic learning and real-world industry experience through six-month industrial training and supervised live-project internships.",
+    "Develop practical skills through structured technical training, assessments and supervised industry projects.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="font-sans antialiased bg-slate-50 text-slate-900 min-h-screen">
-        <DemoStoreProvider>
-          {children}
-          <Toaster position="top-right" richColors closeButton />
-        </DemoStoreProvider>
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+      <body className="font-sans antialiased bg-[#F4F6F8] text-[#25364A] min-h-screen">
+        {children}
+        <Toaster position="top-right" richColors closeButton />
       </body>
     </html>
   );

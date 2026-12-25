@@ -3,100 +3,80 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FlaskConical, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import { DemoBanner } from "@/components/layout/demo-banner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { isDemoMode } from "@/lib/config";
+import { EditorialImage } from "@/components/ui/editorial-image";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useDemoStore } from "@/lib/demo-store";
 import { toast } from "sonner";
 
 export default function StudentLoginPage() {
   const router = useRouter();
-  const { setActiveStudentId } = useDemoStore();
-  const [email, setEmail] = useState(isDemoMode() ? "aarav.demo@student.example.edu" : "");
-  const [password, setPassword] = useState(isDemoMode() ? "demo-preview" : "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemoMode()) {
-      setActiveStudentId("stu-aarav");
-      toast.success("Entered Student Demo Workspace.");
-      router.push("/student/dashboard");
-      return;
-    }
-
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
-      toast.error("Supabase Auth is not configured.");
+      toast.error("Authentication service is not configured.");
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success("Signed in successfully.");
     router.push("/student/dashboard");
     router.refresh();
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <DemoBanner />
-      <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md shadow-lg">
-          <CardHeader className="space-y-3">
-            <BrandLogo />
-            <div>
-              <CardTitle className="text-xl">Student Portal Sign In</CardTitle>
-              <CardDescription>Access your application status, roadmap, assessments, and projects.</CardDescription>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F4F6F8]">
+      <div className="hidden lg:flex lg:col-span-5 bg-[#10243A] p-10 flex-col justify-between text-white">
+        <BrandLogo dark />
+        <EditorialImage
+          src="/images/auth/portal-desk.webp"
+          alt="Illustrative study desk"
+          label="Student Learning Workspace"
+          aspectClass="aspect-[4/5]"
+          className="border-white/15"
+        />
+        <p className="text-xs text-slate-400">Authenticated access protected by Supabase Auth and PostgreSQL Row Level Security.</p>
+      </div>
+      <div className="lg:col-span-7 flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-white border border-[#DCE2E8] rounded-lg p-8 space-y-6">
+          <div className="lg:hidden"><BrandLogo /></div>
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold text-[#10243A]">Student Sign In</h1>
+            <p className="text-sm text-[#556577]">Sign in with your registered email and password.</p>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email Address</Label>
+              <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link href="/auth/forgot-password" className="text-xs text-[#137F78] hover:underline">Forgot password?</Link>
               </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link href="/auth/forgot-password" className="text-[11px] font-medium text-indigo-600 hover:underline">
-                    Forgot password?
-                  </Link>
-                </div>
-                <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <Button type="submit" variant="primary" className="w-full" size="lg" disabled={loading}>
-                {loading ? "Signing in..." : "Sign In"} <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-
-            {isDemoMode() && (
-              <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800 space-y-1">
-                <p className="font-semibold flex items-center gap-1"><FlaskConical className="h-3.5 w-3.5" /> Demo Mode Active</p>
-                <p>Disabled automatically when APP_MODE=production.</p>
-              </div>
-            )}
-
-            <div className="text-center text-xs text-slate-600 pt-2 border-t border-slate-100">
-              New intern?{" "}
-              <Link href="/student/register" className="font-semibold text-indigo-600 hover:underline">
-                Register with College Code
-              </Link>
+              <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
-            <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400">
-              <Lock className="h-3 w-3" /> Secured by Supabase Auth & PostgreSQL RLS
-            </p>
-          </CardContent>
-        </Card>
+            <button type="submit" disabled={loading} className="w-full h-11 rounded-md bg-[#10243A] text-sm font-medium text-white hover:bg-[#16304C] transition-colors cursor-pointer disabled:opacity-60">
+              {loading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+          <p className="text-center text-xs text-[#556577] border-t border-[#DCE2E8] pt-4">
+            New student? <Link href="/student/register" className="font-medium text-[#137F78] hover:underline">Create an application</Link>
+          </p>
+          <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400">
+            <Lock className="h-3 w-3" /> Session verified server-side
+          </p>
+        </div>
       </div>
     </div>
   );

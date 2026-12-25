@@ -3,39 +3,30 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield, Lock, ArrowRight } from "lucide-react";
+import { Lock } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import { DemoBanner } from "@/components/layout/demo-banner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { isDemoMode } from "@/lib/config";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState(isDemoMode() ? "admin.demo@synostack.example" : "");
-  const [password, setPassword] = useState(isDemoMode() ? "demo-preview" : "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemoMode()) {
-      toast.success("Entered Super Admin Demo Console.");
-      router.push("/admin/dashboard");
-      return;
-    }
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) { toast.error("Supabase Auth is not configured."); return; }
+    if (!supabase) { toast.error("Authentication service unavailable."); return; }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) { toast.error(error.message); return; }
     const me = await fetch("/api/auth/me").then((r) => r.json()).catch(() => null);
     if (me?.actor?.role !== "super_admin") {
       await supabase.auth.signOut();
-      toast.error("Access denied: Super Administrator role required.");
+      toast.error("Access denied: Super Administrator credentials required.");
       return;
     }
     router.push("/admin/dashboard");
@@ -43,34 +34,24 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <DemoBanner />
-      <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md shadow-lg border-slate-300">
-          <CardHeader className="space-y-3">
-            <BrandLogo />
-            <div>
-              <CardTitle className="text-xl flex items-center gap-2"><Shield className="h-5 w-5 text-rose-600" /> Administrator Sign In</CardTitle>
-              <CardDescription>Restricted governance access. Hidden URLs are not a security control.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              <div className="space-y-1.5"><Label>Admin Email</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label>Password</Label>
-                  <Link href="/auth/forgot-password" className="text-[11px] text-indigo-600 hover:underline">Forgot?</Link>
-                </div>
-                <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <Button type="submit" variant="default" className="w-full" size="lg" disabled={loading}>
-                {loading ? "Verifying..." : "Enter Admin Console"} <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-            <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400"><Lock className="h-3 w-3" /> Enforced via Supabase Auth + server RBAC + RLS</p>
-          </CardContent>
-        </Card>
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] p-4">
+      <div className="w-full max-w-md bg-white border border-[#DCE2E8] rounded-lg p-8 space-y-6">
+        <BrandLogo />
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold text-[#10243A]">Administrator Sign In</h1>
+          <p className="text-sm text-[#556577]">Privileged governance console.</p>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5"><Label>Administrator Email</Label><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between"><Label>Password</Label><Link href="/auth/forgot-password" className="text-xs text-[#137F78] hover:underline">Forgot?</Link></div>
+            <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <button type="submit" disabled={loading} className="w-full h-11 rounded-md bg-[#10243A] text-sm font-medium text-white hover:bg-[#16304C] cursor-pointer disabled:opacity-60">
+            {loading ? "Verifying..." : "Sign In"}
+          </button>
+        </form>
+        <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400"><Lock className="h-3 w-3" /> Server-verified RBAC &amp; RLS required</p>
       </div>
     </div>
   );

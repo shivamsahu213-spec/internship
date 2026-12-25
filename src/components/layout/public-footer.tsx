@@ -3,54 +3,50 @@ import { BrandLogo } from "./brand-logo";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-slate-200 bg-navy-950 text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t border-[#DCE2E8] bg-[#10243A] text-slate-300">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <BrandLogo dark />
-            <p className="text-sm text-slate-400 leading-relaxed max-w-xs">
-              Bridge the gap between academic learning and real-world industry experience through structured 6-month training and supervised project internships.
-            </p>
-            <p className="text-xs text-slate-500">
-              No guaranteed placement, stipend, or government recognition claims unless explicitly verified and configured.
+            <p className="text-sm text-slate-300/90 leading-relaxed max-w-xs">
+              Structured six-month industrial training, technical assessments, and supervised project internships for students and academic institutions.
             </p>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">Platform</h4>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/programs" className="hover:text-teal-300 transition-colors">Program Catalog</Link></li>
-              <li><Link href="/internship" className="hover:text-teal-300 transition-colors">6-Month Internship</Link></li>
-              <li><Link href="/live-projects" className="hover:text-teal-300 transition-colors">Live Projects</Link></li>
-              <li><Link href="/how-it-works" className="hover:text-teal-300 transition-colors">How It Works</Link></li>
-              <li><Link href="/verify-certificate" className="hover:text-teal-300 transition-colors">Verify Certificate</Link></li>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Programs</h4>
+            <ul className="space-y-2.5 text-sm text-slate-300/90">
+              <li><Link href="/programs" className="hover:text-white transition-colors">Program Catalog</Link></li>
+              <li><Link href="/internship" className="hover:text-white transition-colors">Internship Experience</Link></li>
+              <li><Link href="/how-it-works" className="hover:text-white transition-colors">How It Works</Link></li>
+              <li><Link href="/verify-certificate" className="hover:text-white transition-colors">Verify Certificate</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">Institutions & Students</h4>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/college-partnership" className="hover:text-teal-300 transition-colors">College Partnership</Link></li>
-              <li><Link href="/apply" className="hover:text-teal-300 transition-colors">Apply for Internship</Link></li>
-              <li><Link href="/student/register" className="hover:text-teal-300 transition-colors">Student Registration</Link></li>
-              <li><Link href="/about" className="hover:text-teal-300 transition-colors">About SynoStack Campus</Link></li>
-              <li><Link href="/contact" className="hover:text-teal-300 transition-colors">Contact Us</Link></li>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Participation</h4>
+            <ul className="space-y-2.5 text-sm text-slate-300/90">
+              <li><Link href="/apply" className="hover:text-white transition-colors">Apply Now</Link></li>
+              <li><Link href="/student/login" className="hover:text-white transition-colors">Student Portal</Link></li>
+              <li><Link href="/college-partnership" className="hover:text-white transition-colors">College Partnerships</Link></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">About SynoStack Campus</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Contact</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">Governance & Legal</h4>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/privacy" className="hover:text-teal-300 transition-colors">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="hover:text-teal-300 transition-colors">Terms of Service</Link></li>
-              <li><Link href="/refund-policy" className="hover:text-teal-300 transition-colors">Refund Policy</Link></li>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Policies</h4>
+            <ul className="space-y-2.5 text-sm text-slate-300/90">
+              <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
+              <li><Link href="/refund-policy" className="hover:text-white transition-colors">Refund Policy</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} SynoStack Campus. Independent educational technology platform.</p>
-          <p>Demonstration instance — sample colleges, metrics, and transactions are fictional.</p>
+        <div className="mt-12 border-t border-white/10 pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-slate-400">
+          <p>© {new Date().getFullYear()} SynoStack Campus. All rights reserved.</p>
+          <p>SynoStack Campus does not guarantee employment, placements, stipends, or third-party accreditation.</p>
         </div>
       </div>
     </footer>

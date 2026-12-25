@@ -1,0 +1,92 @@
+{
+  "version": "1.0",
+  "note": "Custom editorial photography slots for SynoStack Campus. Generate images separately (e.g., WebP/AVIF) and save under the exact filename listed here. Do not present illustrative photographs as actual SynoStack employees, students, campuses, or existing partner colleges.",
+  "assets": [
+    {
+      "id": "home-hero",
+      "filename": "public/images/home/hero-learning-studio.webp",
+      "page": "/",
+      "section": "Hero",
+      "aspectRatio": "16:10",
+      "dimensions": "1600x1000",
+      "alt": "Illustrative engineering students collaborating over code and system diagrams in a calm modern studio",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    {
+      "id": "home-experience",
+      "filename": "public/images/home/supervised-mentorship.webp",
+      "page": "/",
+      "section": "Internship Experience",
+      "aspectRatio": "4:3",
+      "dimensions": "1200x900",
+      "alt": "Illustrative mentor reviewing software architecture notes beside a laptop workspace",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    {
+      "id": "home-projects",
+      "filename": "public/images/projects/sandbox-collaboration.webp",
+      "page": "/",
+      "section": "Industry Project Experience",
+      "aspectRatio": "16:9",
+      "dimensions": "1440x810",
+      "alt": "Illustrative software project planning desk with sprint notes and clean code editor",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    {
+      "id": "partnerships-hero",
+      "filename": "public/images/partnerships/campus-leadership.webp",
+      "page": "/college-partnership",
+      "section": "Hero",
+      "aspectRatio": "16:10",
+      "dimensions": "1600x1000",
+      "alt": "Illustrative academic coordinators reviewing structured curriculum and student progress reports",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    {
+      "id": "about-editorial",
+      "filename": "public/images/about/learning-philosophy.webp",
+      "page": "/about",
+      "section": "Mission",
+      "aspectRatio": "16:9",
+      "dimensions": "1440x810",
+      "alt": "Minimal quiet modern library and engineering study space with natural daylight",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    {
+      "id": "auth-side",
+      "filename": "public/images/auth/portal-desk.webp",
+      "page": "/student/login",
+      "section": "Auth Panel",
+      "aspectRatio": "4:5",
+      "dimensions": "960x1200",
+      "alt": "Calm architectural study desk with notebook and laptop in soft natural light",
+      "focalPoint": "center",
+      "status": "pending"
+    },
+    { "id": "prog-ai", "filename": "public/images/programs/artificial-intelligence.webp", "page": "/programs/artificial-intelligence", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative AI engineering study setup", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-genai", "filename": "public/images/programs/generative-ai-agents.webp", "page": "/programs/generative-ai-and-agents", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative language model workflow diagramming", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-ml", "filename": "public/images/programs/machine-learning.webp", "page": "/programs/machine-learning", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative machine learning experiment notebook", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-ds", "filename": "public/images/programs/data-science.webp", "page": "/programs/data-science", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative statistical modeling workspace", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-da", "filename": "public/images/programs/data-analytics.webp", "page": "/programs/data-analytics", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative data analytics reporting desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-csit", "filename": "public/images/programs/cs-it-fundamentals.webp", "page": "/programs/cs-it-fundamentals", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative computer science fundamentals study desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-fullstack", "filename": "public/images/programs/full-stack-web-development.webp", "page": "/programs/full-stack-web-development", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative full-stack web engineering workstation", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-mern", "filename": "public/images/programs/mern-stack-development.webp", "page": "/programs/mern-stack-development", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative JavaScript web development desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-java", "filename": "public/images/programs/java-spring-boot.webp", "page": "/programs/java-spring-boot", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative backend engineering architecture desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-python", "filename": "public/images/programs/python-development.webp", "page": "/programs/python-development", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative Python software development desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-salesforce", "filename": "public/images/programs/salesforce-development.webp", "page": "/programs/salesforce-development", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative enterprise CRM configuration desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-android", "filename": "public/images/programs/android-development.webp", "page": "/programs/android-development", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative mobile app testing workspace", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-qa", "filename": "public/images/programs/software-testing-qa.webp", "page": "/programs/software-testing-qa", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative QA test review workspace", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-cyber", "filename": "public/images/programs/cybersecurity.webp", "page": "/programs/cybersecurity", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative security engineering review setup", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-cloud", "filename": "public/images/programs/cloud-computing-devops.webp", "page": "/programs/cloud-computing-devops", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative cloud operations and CI/CD desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-uiux", "filename": "public/images/programs/ui-ux-design.webp", "page": "/programs/ui-ux-design", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative wireframing and UI design desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-dm", "filename": "public/images/programs/digital-marketing.webp", "page": "/programs/digital-marketing", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative digital strategy and content planning desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-bd", "filename": "public/images/programs/business-development-sales.webp", "page": "/programs/business-development-sales", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative B2B strategy meeting table", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-hr", "filename": "public/images/programs/hr-and-operations.webp", "page": "/programs/hr-and-operations", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative operations documentation and planning desk", "focalPoint": "center", "status": "pending" },
+    { "id": "prog-pm", "filename": "public/images/programs/project-management.webp", "page": "/programs/project-management", "section": "Program Header", "aspectRatio": "16:10", "dimensions": "1280x800", "alt": "Illustrative project timeline and roadmap desk", "focalPoint": "center", "status": "pending" }
+  ]
+}

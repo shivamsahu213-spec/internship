@@ -1,93 +1,33 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight, ShieldAlert, GitPullRequest, FolderKanban } from "lucide-react";
-import { useDemoStore } from "@/lib/demo-store";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/misc";
+import { ArrowRight } from "lucide-react";
 
 export default function LiveProjectsPage() {
-  const { state } = useDemoStore();
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">Hands-On Exposure</p>
-        <h1 className="mt-1 text-3xl font-bold text-navy-900">Supervised Live Projects & Sandbox Workspaces</h1>
-        <p className="mt-2 text-base text-slate-600 max-w-3xl">
-          During Months 4 and 5, students join structured sprint teams modeled on Jira, Linear, and GitHub Projects — tackling real product workflows using synthetic datasets.
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+      <div className="space-y-3 max-w-3xl">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#137F78]">Supervised Project Experience</p>
+        <h1 className="text-3xl font-semibold text-[#10243A] sm:text-4xl">Confidentiality-safe sandbox projects.</h1>
+        <p className="text-base text-[#556577] leading-relaxed">
+          Active projects are explicitly created and assigned by administrators and project managers to activated batches. Internal product names, proprietary architectures, and customer data are never published publicly.
         </p>
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex gap-3 text-sm text-amber-900">
-        <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
-        <div>
-          <p className="font-semibold">Strict Sandbox Isolation Policy</p>
-          <p className="text-xs mt-0.5 text-amber-800">
-            All Web, mobile, analytics, and automation assignments run inside authorized sandbox repositories with synthetic records. Students never receive live production secrets or customer PII.
-          </p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 border-y border-[#DCE2E8] py-8 text-sm">
+        {[
+          ["Web & API Engineering", "Multi-tenant schemas, authentication hardening, REST endpoints, and regression tests in isolated sandbox repos."],
+          ["Data, AI & Analytics", "Synthetic dataset cleaning, SQL transformations, dashboard reporting, and grounded evaluation workflows."],
+          ["QA, CRM & Growth", "Boundary test strategies, defect reproduction, CRM automation scenarios, and ethical market case studies."],
+        ].map(([title, desc]) => (
+          <div key={title} className="space-y-2">
+            <h2 className="font-semibold text-[#10243A]">{title}</h2>
+            <p className="text-[#556577] leading-relaxed">{desc}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="space-y-6">
-        {state.projects.map((proj) => {
-          const tasks = state.tasks.filter((t) => t.projectId === proj.id);
-          return (
-            <Card key={proj.id}>
-              <CardContent className="p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <Badge variant="teal">{proj.category}</Badge>
-                      <StatusBadge status={proj.status} />
-                    </div>
-                    <h2 className="text-xl font-bold text-navy-900">{proj.name}</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">{proj.clientContext} · PM: {proj.projectManager}</p>
-                  </div>
-                  <Link href="/student/projects">
-                    <Button variant="outline" size="sm">
-                      <FolderKanban className="h-4 w-4" /> Preview Kanban Board
-                    </Button>
-                  </Link>
-                </div>
-
-                <p className="text-sm text-slate-600">{proj.description}</p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {proj.techStack.map((t) => (
-                    <Badge key={t} variant="secondary">{t}</Badge>
-                  ))}
-                </div>
-
-                <div className="border-t border-slate-100 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                    <GitPullRequest className="h-3.5 w-3.5" /> Example Sprint Tasks ({tasks.length})
-                  </p>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {tasks.slice(0, 6).map((t) => (
-                      <div key={t.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="text-[11px] font-mono text-indigo-600">{t.key}</span>
-                          <p className="text-sm font-medium text-slate-900 truncate">{t.title}</p>
-                          <p className="text-xs text-slate-500">{t.type} · {t.priority}</p>
-                        </div>
-                        <StatusBadge status={t.status} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <div className="text-center pt-2">
-        <Link href="/apply">
-          <Button variant="primary" size="lg">Apply to Join Next Cohort <ArrowRight className="h-4 w-4" /></Button>
-        </Link>
-      </div>
+      <Link href="/programs" className="inline-flex h-11 items-center gap-2 rounded-md bg-[#10243A] px-6 text-sm font-medium text-white">
+        Browse Eligible Programs <ArrowRight className="h-4 w-4" />
+      </Link>
     </div>
   );
 }

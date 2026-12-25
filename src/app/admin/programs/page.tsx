@@ -1,57 +1,62 @@
 "use client";
 
-import React from "react";
-import { useDemoStore } from "@/lib/demo-store";
-import type { ProgramStatus } from "@/types";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { StatusBadge } from "@/components/ui/misc";
 import { formatINRFromPaise } from "@/lib/utils";
-import { toast } from "sonner";
+
+interface ProgramRow {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  is_technical: boolean;
+  difficulty: string;
+  fee_paise: number;
+  status: string;
+}
 
 export default function AdminProgramsPage() {
-  const { state, updateProgramStatus } = useDemoStore();
+  const [programs, setPrograms] = useState<ProgramRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/public/programs")
+      .then((r) => r.json())
+      .then((j) => setPrograms(j.programs ?? []))
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-navy-900">Configurable Programs ({state.programs.length})</h1>
-        <p className="text-sm text-slate-600 mt-0.5">Change lifecycle statuses live across the public catalog without code changes.</p>
+    <div className="space-y-6">
+      <div className="border-b border-[#DCE2E8] pb-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#137F78]">Academic Catalog</p>
+        <h1 className="text-2xl font-semibold text-[#10243A] mt-1">Programs ({programs.length})</h1>
+        <p className="text-xs text-[#556577]">Loaded directly from the live Supabase `programs` table.</p>
       </div>
-      <Card>
-        <CardContent className="p-0 overflow-x-auto">
+
+      <div className="rounded-lg border border-[#DCE2E8] bg-white overflow-x-auto">
+        {loading ? (
+          <div className="p-8 text-sm text-[#556577]">Loading programs...</div>
+        ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-600">
-              <tr><th className="p-3">Program</th><th className="p-3">Track</th><th className="p-3">Curriculum</th><th className="p-3">Fee</th><th className="p-3">Status</th></tr>
+            <thead className="bg-[#F4F6F8] border-b border-[#DCE2E8] text-left text-xs font-semibold text-[#556577]">
+              <tr><th className="p-3">Title</th><th className="p-3">Category</th><th className="p-3">Level</th><th className="p-3">Fee</th><th className="p-3">Status</th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {state.programs.map((p) => (
+            <tbody className="divide-y divide-[#DCE2E8]">
+              {programs.map((p) => (
                 <tr key={p.id}>
-                  <td className="p-3"><p className="font-semibold text-navy-900">{p.title}</p><p className="text-xs text-slate-500">{p.category}</p></td>
-                  <td className="p-3"><Badge variant={p.isTechnical ? "indigo" : "teal"}>{p.isTechnical ? "Technical" : "Non-Tech"}</Badge></td>
-                  <td className="p-3 text-xs">{p.hasDetailedCurriculum ? "6 Seeded Modules" : "Roadmap Only"}</td>
-                  <td className="p-3 text-xs font-medium">{formatINRFromPaise(p.feePaise)}</td>
-                  <td className="p-3">
-                    <Select
-                      className="h-8 text-xs w-40"
-                      value={p.status}
-                      onChange={(e) => {
-                        updateProgramStatus(p.id, e.target.value as ProgramStatus);
-                        toast.success(`${p.title} set to ${e.target.value}.`);
-                      }}
-                    >
-                      <option value="Draft">Draft</option>
-                      <option value="Coming Soon">Coming Soon</option>
-                      <option value="Enrollment Open">Enrollment Open</option>
-                      <option value="Active">Active</option>
-                      <option value="Archived">Archived</option>
-                    </Select>
-                  </td>
+                  <td className="p-3 font-medium text-[#10243A]"><Link href={`/programs/${p.slug}`} className="hover:text-[#137F78]">{p.title}</Link></td>
+                  <td className="p-3 text-xs text-[#556577]">{p.category}</td>
+                  <td className="p-3 text-xs">{p.difficulty}</td>
+                  <td className="p-3 text-xs">{formatINRFromPaise(p.fee_paise)}</td>
+                  <td className="p-3"><StatusBadge status={p.status} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </div>
   );
 }

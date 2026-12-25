@@ -1,42 +1,50 @@
 "use client";
 
-import React from "react";
-import { ScrollText } from "lucide-react";
-import { useDemoStore } from "@/lib/demo-store";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import React, { useEffect, useState } from "react";
 import { formatDateTime } from "@/lib/utils";
 
+interface AuditRow { id: string; action: string; entity_type: string; entity_id: string | null; actor_role: string | null; created_at: string; }
+
 export default function AdminAuditLogsPage() {
-  const { state } = useDemoStore();
+  const [logs, setLogs] = useState<AuditRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/portal/admin")
+      .then((r) => r.json())
+      .then((j) => setLogs(j.auditLogs ?? []))
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-navy-900 flex items-center gap-2">
-          <ScrollText className="h-6 w-6 text-indigo-600" /> Immutable Audit Logs ({state.auditLogs.length})
-        </h1>
-        <p className="text-sm text-slate-600 mt-0.5">Every assessment, task approval, override, attendance mark, and ledger change is recorded.</p>
+    <div className="space-y-6">
+      <div className="border-b border-[#DCE2E8] pb-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#137F78]">Governance</p>
+        <h1 className="text-2xl font-semibold text-[#10243A] mt-1">Audit Logs</h1>
       </div>
-      <Card>
-        <CardContent className="p-0 overflow-x-auto">
+      <div className="rounded-lg border border-[#DCE2E8] bg-white overflow-x-auto">
+        {loading ? (
+          <div className="p-8 text-sm text-[#556577]">Loading audit trail...</div>
+        ) : logs.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#556577]">No audit records logged yet.</div>
+        ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-600">
-              <tr><th className="p-3">Timestamp</th><th className="p-3">Actor & Role</th><th className="p-3">Action</th><th className="p-3">Entity</th><th className="p-3">Details</th></tr>
+            <thead className="bg-[#F4F6F8] border-b border-[#DCE2E8] text-left text-xs font-semibold text-[#556577]">
+              <tr><th className="p-3">Timestamp</th><th className="p-3">Role</th><th className="p-3">Action</th><th className="p-3">Entity</th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {state.auditLogs.map((a) => (
-                <tr key={a.id}>
-                  <td className="p-3 text-xs font-mono text-slate-500 whitespace-nowrap">{formatDateTime(a.timestamp)}</td>
-                  <td className="p-3 text-xs"><p className="font-semibold text-navy-900">{a.actor}</p><p className="text-slate-500">{a.role}</p></td>
-                  <td className="p-3"><Badge variant="indigo" className="font-mono text-[10px]">{a.action}</Badge></td>
-                  <td className="p-3 font-mono text-xs">{a.entity}</td>
-                  <td className="p-3 text-xs text-slate-600">{a.details}</td>
+            <tbody className="divide-y divide-[#DCE2E8] text-xs">
+              {logs.map((l) => (
+                <tr key={l.id}>
+                  <td className="p-3 font-mono text-[#556577] whitespace-nowrap">{formatDateTime(l.created_at)}</td>
+                  <td className="p-3">{l.actor_role ?? "system"}</td>
+                  <td className="p-3 font-mono font-semibold text-[#10243A]">{l.action}</td>
+                  <td className="p-3">{l.entity_type} {l.entity_id ? `(${l.entity_id})` : ""}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </div>
   );
 }

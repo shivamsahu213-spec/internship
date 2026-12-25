@@ -1,107 +1,140 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Building2, GraduationCap, Users, Layers, FolderKanban, Wallet, AlertTriangle, ArrowRight } from "lucide-react";
-import { useDemoStore } from "@/lib/demo-store";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, Circle } from "lucide-react";
 import { formatINRFromPaise, formatDateTime } from "@/lib/utils";
 
-const TRENDS = [
-  { month: "Sep", enrollments: 3, completions: 0 },
-  { month: "Oct", enrollments: 7, completions: 0 },
-  { month: "Nov", enrollments: 10, completions: 1 },
-  { month: "Dec", enrollments: 12, completions: 1 },
-];
+interface AdminOverview {
+  counts: {
+    colleges: number;
+    students: number;
+    mentors: number;
+    programs: number;
+    batches: number;
+    projects: number;
+    applications: number;
+    paidStudents: number;
+    unpaidStudents: number;
+    partiallyPaidStudents: number;
+    activeEnrollments: number;
+    pendingEnrollments: number;
+  };
+  financialsPaise: {
+    verifiedCollectionsPaise: number;
+    outstandingFeesPaise: number;
+    discountsPaise: number;
+    waiversPaise: number;
+    refundsPaise: number;
+    eligibleInstAllocPaise: number;
+    settledInstAllocPaise: number;
+    pendingInstAllocPaise: number;
+    companyRevenueAfterInstAllocPaise: number;
+  };
+  auditLogs: { id: string; action: string; entity_type: string; entity_id: string | null; actor_role: string | null; created_at: string }[];
+  colleges: { id: string; name: string; code: string; status: string }[];
+}
 
 export default function AdminDashboardPage() {
-  const { state } = useDemoStore();
-  const grossPaise = state.ledger.reduce((a, l) => a + l.amountReceivedPaise, 0);
-  const refundPaise = state.ledger.reduce((a, l) => a + l.refundAmountPaise, 0);
-  const instAllocPaise = state.ledger.filter((l) => ["Eligible", "Approved", "Settled"].includes(l.settlementStatus)).reduce((a, l) => a + l.institutionAllocationPaise, 0);
-  const netCompanyPaise = Math.max(0, grossPaise - refundPaise - instAllocPaise);
-  const pendingReviews = state.tasks.filter((t) => ["Submitted", "Under Review"].includes(t.status)).length;
-  const openTickets = state.tickets.filter((t) => t.status !== "Resolved").length;
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/portal/admin")
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "Unable to load admin overview.");
+        setData(j);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Error"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="py-12 text-sm text-[#556577]">Loading live Supabase metrics...</div>;
+  if (error || !data) return <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">{error}</div>;
+
+  const { counts, financialsPaise: fin } = data;
+  const checklist = [
+    { label: "Programs configured in catalog", done: counts.programs > 0, href: "/admin/programs" },
+    { label: "Partner college onboarded", done: counts.colleges > 0, href: "/admin/colleges" },
+    { label: "Mentor appointed & assigned", done: counts.mentors > 0, href: "/admin/mentors" },
+    { label: "First batch scheduled", done: counts.batches > 0, href: "/admin/batches" },
+    { label: "Student registered & verified", done: counts.students > 0, href: "/admin/students" },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="border-b border-[#DCE2E8] pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Badge variant="danger" className="mb-1">DEMO FIGURES ONLY</Badge>
-          <h1 className="text-2xl font-bold text-navy-900">Super Administrator Dashboard</h1>
-          <p className="text-sm text-slate-600">Central governance, institutional economics, and live operational alerts.</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#137F78]">Operations Control Center</p>
+          <h1 className="text-2xl font-semibold text-[#10243A] mt-1">Administrator Dashboard</h1>
+          <p className="text-xs text-[#556577]">All counts and financial totals are derived strictly from live Supabase records.</p>
         </div>
-        <Link href="/admin/settings" className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
-          Configure Pricing & Rules <ArrowRight className="h-3.5 w-3.5" />
+        <Link href="/admin/students" className="inline-flex h-9 items-center rounded-md bg-[#10243A] px-4 text-xs font-medium text-white">
+          Manage Students
         </Link>
       </div>
 
-      {/* Top Entity KPIs */}
+      {/* Entity Counts */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {[
-          { icon: Building2, label: "Colleges", value: state.colleges.length },
-          { icon: GraduationCap, label: "Students", value: state.students.length },
-          { icon: Layers, label: "Active Batches", value: state.batches.length },
-          { icon: Users, label: "Mentors", value: state.mentors.length },
-          { icon: FolderKanban, label: "Live Projects", value: state.projects.length },
-          { icon: AlertTriangle, label: "Pending Reviews", value: pendingReviews },
-        ].map((k) => (
-          <Card key={k.label}>
-            <CardContent className="p-4">
-              <p className="text-[11px] text-slate-500 flex items-center gap-1"><k.icon className="h-3.5 w-3.5" /> {k.label}</p>
-              <p className="text-2xl font-bold text-navy-900 mt-1">{k.value}</p>
-            </CardContent>
-          </Card>
+          ["Colleges", counts.colleges],
+          ["Students", counts.students],
+          ["Mentors", counts.mentors],
+          ["Programs", counts.programs],
+          ["Batches", counts.batches],
+          ["Pending Activations", counts.pendingEnrollments],
+        ].map(([label, val]) => (
+          <div key={String(label)} className="rounded-lg border border-[#DCE2E8] bg-white p-4">
+            <p className="text-xs text-[#556577]">{label}</p>
+            <p className="text-2xl font-semibold text-[#10243A] mt-1">{val}</p>
+          </div>
         ))}
       </div>
 
-      {/* Financial Economics (Demo Paise Exact) */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs text-slate-500 flex items-center gap-1"><Wallet className="h-3.5 w-3.5" /> Gross Collections (Demo)</p><p className="text-xl font-bold text-navy-900 mt-1">{formatINRFromPaise(grossPaise)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Refunds Processed</p><p className="text-xl font-bold text-rose-700 mt-1">{formatINRFromPaise(refundPaise)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Eligible Inst. Allocations</p><p className="text-xl font-bold text-indigo-700 mt-1">{formatINRFromPaise(instAllocPaise)}</p></CardContent></Card>
-        <Card className="border-teal-200 bg-teal-50/40"><CardContent className="p-4"><p className="text-xs text-teal-800">Company Revenue (after Inst. Alloc)</p><p className="text-xl font-bold text-teal-900 mt-1">{formatINRFromPaise(netCompanyPaise)}</p></CardContent></Card>
+      {/* Verified Financial Totals */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="rounded-lg border border-[#DCE2E8] bg-white p-4"><p className="text-xs text-[#556577]">Verified Collections</p><p className="text-lg font-semibold text-[#10243A] mt-1">{formatINRFromPaise(fin.verifiedCollectionsPaise)}</p></div>
+        <div className="rounded-lg border border-[#DCE2E8] bg-white p-4"><p className="text-xs text-[#556577]">Outstanding Fees</p><p className="text-lg font-semibold text-amber-800 mt-1">{formatINRFromPaise(fin.outstandingFeesPaise)}</p></div>
+        <div className="rounded-lg border border-[#DCE2E8] bg-white p-4"><p className="text-xs text-[#556577]">Refunds</p><p className="text-lg font-semibold text-rose-700 mt-1">{formatINRFromPaise(fin.refundsPaise)}</p></div>
+        <div className="rounded-lg border border-[#DCE2E8] bg-white p-4"><p className="text-xs text-[#556577]">Eligible Inst. Alloc</p><p className="text-lg font-semibold text-[#10243A] mt-1">{formatINRFromPaise(fin.eligibleInstAllocPaise)}</p></div>
+        <div className="rounded-lg border border-[#137F78]/30 bg-[#EDF7F6] p-4 col-span-2 lg:col-span-1"><p className="text-xs text-[#0f6862]">Company Revenue (after Inst. Alloc)</p><p className="text-lg font-semibold text-[#10243A] mt-1">{formatINRFromPaise(fin.companyRevenueAfterInstAllocPaise)}</p></div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardHeader><CardTitle className="text-sm">Enrollment & Completion Trend (Demo)</CardTitle><CardDescription>Illustrative cohort progression only</CardDescription></CardHeader>
-          <CardContent className="h-60">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={TRENDS}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="enrollments" fill="#4f46e5" radius={[4, 4, 0, 0]} name="Enrollments" />
-                <Bar dataKey="completions" fill="#0d9488" radius={[4, 4, 0, 0]} name="Completions" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="lg:col-span-5 rounded-lg border border-[#DCE2E8] bg-white p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[#10243A]">Organization Onboarding Checklist</h2>
+          <ul className="space-y-2.5 text-sm">
+            {checklist.map((item) => (
+              <li key={item.label}>
+                <Link href={item.href} className="flex items-center gap-2.5 text-[#25364A] hover:text-[#137F78]">
+                  {item.done ? <CheckCircle2 className="h-4 w-4 text-[#137F78] shrink-0" /> : <Circle className="h-4 w-4 text-slate-300 shrink-0" />}
+                  <span className={item.done ? "line-through opacity-70" : ""}>{item.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <Card className="lg:col-span-5">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm">Operational Alerts & Audit Feed</CardTitle>
-            <Link href="/admin/audit-logs" className="text-xs font-semibold text-indigo-600 hover:underline">All Logs</Link>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs">
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-900">
-              {pendingReviews} project submissions waiting in Mentor review queue · {openTickets} open support tickets · {state.inquiries.length} college inquiries.
-            </div>
-            <div className="divide-y divide-slate-100">
-              {state.auditLogs.slice(0, 4).map((a) => (
-                <div key={a.id} className="py-2">
-                  <p className="font-semibold text-navy-900">{a.action} <span className="font-normal text-slate-500">· {a.actor}</span></p>
-                  <p className="text-slate-600">{a.details}</p>
-                  <p className="text-[10px] text-slate-400">{formatDateTime(a.timestamp)}</p>
-                </div>
+        <section className="lg:col-span-7 rounded-lg border border-[#DCE2E8] bg-white p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#10243A]">Recent Audit Activity</h2>
+            <Link href="/admin/audit-logs" className="text-xs text-[#137F78] hover:underline">View All</Link>
+          </div>
+          {data.auditLogs.length === 0 ? (
+            <p className="text-sm text-[#556577] py-4">No administrative events recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-[#DCE2E8] text-xs">
+              {data.auditLogs.map((a) => (
+                <li key={a.id} className="py-2 flex items-center justify-between gap-2">
+                  <span><strong className="font-mono text-[#10243A]">{a.action}</strong> · {a.entity_type} {a.entity_id ? `(${a.entity_id})` : ""}</span>
+                  <span className="text-[#556577] whitespace-nowrap">{formatDateTime(a.created_at)}</span>
+                </li>
               ))}
-            </div>
-          </CardContent>
-        </Card>
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

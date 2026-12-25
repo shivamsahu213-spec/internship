@@ -21,16 +21,28 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(getSupabaseUrl() && getSupabasePublicKey());
 }
 
+/**
+ * STRICT MODE RESOLUTION:
+ * Defaults to "production". NEVER silently falls back to "demo".
+ * Demo mode activates ONLY when explicitly opted into via APP_MODE=demo
+ * or NEXT_PUBLIC_APP_MODE=demo.
+ */
 export function getAppMode(): AppMode {
-  const envMode = (process.env.APP_MODE ?? process.env.NEXT_PUBLIC_APP_MODE)?.toLowerCase();
-  if (envMode === "production") {
-    return "production";
-  }
-  return "demo";
+  const mode = (
+    process.env.NEXT_PUBLIC_APP_MODE ??
+    process.env.APP_MODE ??
+    "production"
+  ).toLowerCase();
+
+  return mode === "demo" ? "demo" : "production";
 }
 
 export function isDemoMode(): boolean {
   return getAppMode() === "demo";
+}
+
+export function isProductionMode(): boolean {
+  return getAppMode() === "production";
 }
 
 export function getAppUrl(): string {
@@ -45,7 +57,7 @@ export const PLATFORM_DEFAULTS = {
   brandName: "SynoStack Campus",
   tagline: "Learn. Build. Experience.",
   positioning:
-    "Bridge the gap between academic learning and real-world industry experience.",
+    "Develop practical skills through structured technical training, assessments and supervised industry projects.",
   programFeePaise: Number(process.env.NEXT_PUBLIC_DEFAULT_PROGRAM_FEE_PAISE ?? 600000),
   companyAllocationPaise: Number(
     process.env.NEXT_PUBLIC_DEFAULT_COMPANY_ALLOCATION_PAISE ?? 500000

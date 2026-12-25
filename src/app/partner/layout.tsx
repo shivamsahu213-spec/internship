@@ -1,21 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  Users,
-  Layers,
-  BarChart3,
-  CalendarCheck,
-  FileDown,
-  FileSignature,
-  Wallet,
-  Megaphone,
-  Settings,
+  LayoutDashboard, Users, Layers, BarChart3, CalendarCheck,
+  FileDown, FileSignature, Wallet, Megaphone, Settings,
 } from "lucide-react";
 import { WorkspaceShell, type NavItem } from "@/components/layout/workspace-shell";
-import { useDemoStore } from "@/lib/demo-store";
 
 const PARTNER_NAV: NavItem[] = [
   { href: "/partner/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -23,27 +14,34 @@ const PARTNER_NAV: NavItem[] = [
   { href: "/partner/batches", label: "Batches", icon: Layers },
   { href: "/partner/performance", label: "Performance", icon: BarChart3 },
   { href: "/partner/attendance", label: "Attendance", icon: CalendarCheck },
-  { href: "/partner/reports", label: "Reports & Exports", icon: FileDown },
-  { href: "/partner/partnership", label: "Partnership & QR", icon: FileSignature },
-  { href: "/partner/ledger", label: "Institutional Ledger", icon: Wallet },
+  { href: "/partner/reports", label: "Reports", icon: FileDown },
+  { href: "/partner/partnership", label: "Agreement & QR", icon: FileSignature },
+  { href: "/partner/ledger", label: "Ledger", icon: Wallet },
   { href: "/partner/announcements", label: "Announcements", icon: Megaphone },
   { href: "/partner/settings", label: "Settings", icon: Settings },
 ];
 
 export default function PartnerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { activeCollege } = useDemoStore();
+  const [name, setName] = useState("Institution Account");
+
+  useEffect(() => {
+    if (pathname === "/partner/login") return;
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.actor?.fullName) setName(j.actor.fullName); })
+      .catch(() => null);
+  }, [pathname]);
 
   if (pathname === "/partner/login") return <>{children}</>;
 
   return (
     <WorkspaceShell
-      roleLabel={`College Portal · ${activeCollege.shortName}`}
+      roleLabel="Institutional Portal"
       roleKey="partner"
-      userName={activeCollege.principalName}
-      userSubtitle={activeCollege.shortName + " · Authorized Scope"}
+      userName={name}
+      userSubtitle="Authorized Scope"
       navItems={PARTNER_NAV}
-      accentClass="bg-indigo-400"
     >
       {children}
     </WorkspaceShell>

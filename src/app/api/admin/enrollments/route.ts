@@ -28,7 +28,34 @@ export async function PATCH(req: NextRequest) {
 
   const { id, batchId, mentorId, enrollmentStatus } = await req.json();
   const patch: Record<string, unknown> = {};
-  if (batchId !== undefined) patch.batch_id = batchId || null;
+
+  if (batchId !== undefined && batchId) {
+    const { data: enrRow } = await admin
+      .from("enrollments")
+      .select("id, program_id")
+      .eq("id", id)
+      .maybeSingle();
+    const { data: batchRow } = await admin
+      .from("batches")
+      .select("id, program_id, capacity")
+      .eq("id", batchId)
+      .maybeSingle();
+    if (!enrRow || !batchRow || batchRow.program_id !== enrRow.program_id) {
+      return NextResponse.json({ error: "Batch does not belong to the enrollment's program." }, { status: 400 });
+    }
+    const { count: activeCount } = await admin
+      .from("enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("batch_id", batchId)
+      .eq("enrollment_status", "Active")
+      .neq("id", id);
+    if (Number(activeCount ?? 0) >= Number(batchRow.capacity ?? 0)) {
+      return NextResponse.json({ error: `Batch is full (${activeCount}/${batchRow.capacity}).` }, { status: 409 });
+    }
+    patch.batch_id = batchId;
+  } else if (batchId === null || batchId === "") {
+    patch.batch_id = null;
+  }
   if (mentorId !== undefined) patch.mentor_id = mentorId || null;
   if (enrollmentStatus && ["Pending Activation", "Active", "On Hold", "Completed", "Cancelled", "Withdrawn"].includes(enrollmentStatus)) {
     patch.enrollment_status = enrollmentStatus;

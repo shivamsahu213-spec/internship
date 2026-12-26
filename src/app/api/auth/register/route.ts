@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAppMode } from "@/lib/config";
+import { checkProgramReadiness } from "@/lib/program-readiness";
 
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -109,7 +110,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const isExpressionOfInterest = program.status === "Coming Soon";
+    // Even if a program status was manually set to Active/Enrollment Open,
+    // verify real operational readiness (published curriculum + mentor-assigned
+    // batch with remaining capacity) before creating a paid enrollment record.
+    const readiness = program.status === "Coming Soon"
+      ? { ready: false, blockers: ["Program marked Coming Soon."] }
+      : await checkProgramReadiness(admin, program.id);
+    const isExpressionOfInterest = program.status === "Coming Soon" || !readiness.ready;
 
     // Block duplicate profile emails clearly before Auth user creation
     const normalizedEmail = data.email.toLowerCase();

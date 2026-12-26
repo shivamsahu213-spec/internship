@@ -25,9 +25,18 @@ export interface RateLimitResult {
 }
 
 export function extractClientIp(req: NextRequest): string {
+  // Prefer Vercel's platform-set header (cannot be spoofed by client X-Forwarded-For injection)
+  const vercelIp = req.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) return vercelIp.split(",")[0]?.trim() || "unknown";
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
   const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
+  if (fwd) {
+    // Use rightmost non-empty hop when behind a standard single proxy
+    const parts = fwd.split(",").map((s) => s.trim()).filter(Boolean);
+    return parts[parts.length - 1] || "unknown";
+  }
+  return "unknown";
 }
 
 export async function checkRateLimit(

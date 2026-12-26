@@ -10,7 +10,8 @@
 | Area | Status | Evidence / Blocker |
 | --- | :---: | --- |
 | **Core Academic Content (`6` Programs, `v2` Draft)** | **READY FOR HUMAN QA** | `432` lessons, `144` weeks, `144` assignments, `36` rounds, `600` balanced MCQs (`[25,25,25,25]` × 6), `180` viva Qs, `24` project templates, `108` tasks. `0` forbidden terms. |
-| **Academic Review & Publication Workflow** | **MIGRATION PENDING** | UI & API complete (`src/app/admin/curriculum`); apply `008_academic_review_workflow.sql` in Supabase. |
+| **Academic Review & Publication Workflow** | **LIVE (`008`)** | Migration `008_academic_review_workflow.sql` confirmed **LIVE**; `publish_program_version` blocks `anon` (`401`). Re-run updated `008` for internal `super_admin` check. |
+| **DB Concurrency & RPC Security (`009`)** | **BLOCKED (P0)** | Live test proved `activate_enrollment_idempotent` accepts `anon` calls (`HTTP 200`). **Apply `009_concurrency_and_integrity_guards.sql` immediately.** |
 | **Version Isolation & Draft RLS** | **VERIFIED (`8/8 PASS`)** | Authenticated student JWT sees `0` Draft `v2` rows, `0` answer keys, `0` audit logs. `0` leaked answers in `questions`. |
 | **GitHub Repo Visibility (Answer Banks)** | **BLOCKED (P0)** | Repo is currently **PUBLIC** — `raw.githubusercontent.com` exposes all 600 MCQ + 180 viva answers! Make **Private** immediately. |
 | **Service-Role Key Rotation** | **BLOCKED (P0)** | Key shared in Phase 2 chat must be rotated in Supabase + Vercel + `.env.local`. |

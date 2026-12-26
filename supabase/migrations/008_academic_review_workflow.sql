@@ -95,6 +95,16 @@ begin
     return jsonb_build_object('ok', false, 'error', 'Curriculum version not found.');
   end if;
 
+  -- Internal defense-in-depth authorization check (even beyond REVOKE/GRANT)
+  if not exists (
+    select 1 from public.profiles
+    where id = p_admin_id
+      and role_code = 'super_admin'
+      and account_status = 'Active'
+  ) then
+    return jsonb_build_object('ok', false, 'error', 'Unauthorized publisher account.');
+  end if;
+
   if v_target.review_status <> 'Approved' then
     return jsonb_build_object(
       'ok', false,

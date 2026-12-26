@@ -11,7 +11,7 @@
 
 **PILOT LAUNCH DECISION: `BLOCKED` (Do NOT open unrestricted paid enrollment yet.)**
 
-Phase 6C verified substantial security and build integrity — **AND caught 1 live P0 RPC exposure (`activate_enrollment_idempotent` callable by `anon`) plus confirmed the GitHub repo is still `public`**. Remediation SQL (`009_concurrency_and_integrity_guards.sql`) is written and ready to run in Supabase SQL Editor.
+**Update:** Migration `009_concurrency_and_integrity_guards.sql` is now **CONFIRMED LIVE** — both `activate_enrollment_idempotent` AND `publish_program_version` reject `anon` with **`HTTP 401` (`42501 permission denied`)**. Two forward-only SQL scripts remain ([010_forward_rpc_least_privilege.sql](file:///d:/Internship/supabase/migrations/010_forward_rpc_least_privilege.sql) and [011_disable_fictional_college_links.sql](file:///d:/Internship/supabase/migrations/011_disable_fictional_college_links.sql)). Full 9-function audit in [RPC_SECURITY_AUDIT.md](file:///d:/Internship/RPC_SECURITY_AUDIT.md).
 
 ---
 
@@ -26,7 +26,7 @@ Phase 6C verified substantial security and build integrity — **AND caught 1 li
 | **3** | Migration `008_academic_review_workflow.sql` audit & live status | **PASS (LIVE) / Hardened** | **CONFIRMED LIVE** on Supabase (`program_versions.review_status` returns HTTP `200`). `publish_program_version` tested with `anon` key → **HTTP `401` (`42501 permission denied`)**. Added internal `Active super_admin` role check inside `008` + unique partial index `idx_program_versions_one_current` in `009`. |
 | **4** | Isolated staging Supabase (`synostack-campus-staging`) | **BLOCKED** | Staging credentials not yet supplied. Setup instructions documented in [PRODUCTION_DEPLOYMENT_GUIDE.md](file:///d:/Internship/PRODUCTION_DEPLOYMENT_GUIDE.md). |
 | **5** | Complete multi-role browser E2E testing (Admin, Student, Payment, Learning, Projects, College, Certs) | **BLOCKED** | Intentionally **NOT executed in production** to avoid creating fake records. Requires `synostack-campus-staging` credentials. |
-| **6** | Concurrency & financial integrity (DB level) | **FAIL (LIVE) → FIX READY (`009`)** | **Live test proved `activate_enrollment_idempotent` responds `HTTP 200` to `anon` key** (missing `REVOKE` in `004`). Created [009_concurrency_and_integrity_guards.sql](file:///d:/Internship/supabase/migrations/009_concurrency_and_integrity_guards.sql): revokes `public/anon/authenticated`, adds internal `super_admin` check, adds `batches FOR UPDATE` capacity lock, adds `CHECK (refunded_amount_paise <= amount_received_paise)`, adds unique partial index on `program_versions`. **Apply `009` immediately.** |
+| **6** | Concurrency & financial integrity (DB level) | **PASS (`009` LIVE) / Run `010`** | Live re-probe verified **`activate_enrollment_idempotent` → `HTTP 401 (42501)`** & **`publish_program_version` → `HTTP 401 (42501)`**. Pre-flight confirmed `0` duplicate `is_current=true` versions and `0` `refund > received` violations. Remaining: run forward-only [010_forward_rpc_least_privilege.sql](file:///d:/Internship/supabase/migrations/010_forward_rpc_least_privilege.sql) so suspended/disabled profiles lose RLS privileges. |
 | **7** | Production-compatible distributed rate limiting | **BLOCKED (Env Config)** | `src/lib/rate-limit.ts` upgraded to trust `x-vercel-forwarded-for` first and wired across `/api/auth/register`, `/api/public/inquiries`, `/api/public/verify-certificate`, `/api/colleges/validate`. Requires free-tier Upstash Redis env vars or Vercel WAF rules for multi-instance enforcement. |
 | **8** | Visual audit of all 38 images across 5 viewports | **PENDING HUMAN APPROVAL** | `IMAGE_MANIFEST.json` confirms `38/38` approved `.webp` files exist on disk. Live browser multi-viewport visual pass pending Vercel production URL / staging launch. |
 | **9** | Public website copy & claims scan | **PASS** | Regex scan across `src/app/(public)/` found **`0` prohibited claims** (`2` hits were explicit disclaimers: *"No guaranteed placements, stipends, AICTE approval..."*). |
@@ -39,8 +39,8 @@ Phase 6C verified substantial security and build integrity — **AND caught 1 li
 
 ## Immediate Top-5 Actions to Unblock Pilot Launch
 
-1. **Apply [009_concurrency_and_integrity_guards.sql](file:///d:/Internship/supabase/migrations/009_concurrency_and_integrity_guards.sql)** in Supabase SQL Editor (**closes live `anon` RPC exposure on `activate_enrollment_idempotent` immediately!**).
-2. **Make GitHub repo Private** + plan fresh protected formal exam variants (treat exposed 600 MCQ / 180 viva answers as practice material).
+1. **Apply [010_forward_rpc_least_privilege.sql](file:///d:/Internship/supabase/migrations/010_forward_rpc_least_privilege.sql) and [011_disable_fictional_college_links.sql](file:///d:/Internship/supabase/migrations/011_disable_fictional_college_links.sql)** in Supabase SQL Editor (`008` & `009` are already live!).
+2. **Make GitHub repo `shivamsahu213-spec/internship` Private** (still `public` as of last probe!) + treat exposed 600 MCQ / 180 viva answers as practice material.
 3. **Rotate `SUPABASE_SERVICE_ROLE_KEY`** and update Vercel + `.env.local`.
-4. **Disable `registration_link_active`** on `SIET2026`, `DVCE2026`, `NST2026`, `KWEC2026` in `/admin/colleges` (and approve deleting the unused 3 only).
-5. **Supply staging Supabase + custom SMTP + Upstash Redis free-tier keys** to execute full multi-role browser E2E, live email verification, and distributed rate-limit tests before SME publishes flagship `v2` programs.
+4. **Approve deletion (optional)** of unused `DVCE2026`, `NST2026`, `KWEC2026` only (`0` dependencies across all 9 tables; **keep `SIET2026`** — `ENR-2026-F8660732`, `1` application, `1` membership, `1` payment depend on it).
+5. **Supply staging Supabase + custom SMTP + optional Upstash Redis free-tier keys** to execute full multi-role browser E2E, live email delivery, and distributed rate-limit tests before SME publishes flagship `v2` programs.

@@ -26,7 +26,7 @@
 ## 2. Failed Requirements (`FAIL`)
 
 - **GitHub Repository Visibility & Raw Answer Exposure:** `GET https://api.github.com/repos/shivamsahu213-spec/internship` still returns `private: false, visibility: "public"`. `raw.githubusercontent.com/.../questions-bank.mjs` still returns **`HTTP 200`**. Previously exposed 600 MCQ / 180 viva answers must be treated as **compromised practice material**.
-- **Direct `auth.uid()` Self-Update Gap (`profiles_self_update` in `002_rls.sql`):** Suspended/disabled users could previously PATCH their own `account_status` back to `'Active'` (and `reviews_mentor_insert`, `tasks_student_update_own`, `audit_admin_insert` lacked `Active` checks). **Forward-only fix ready:** [012_lock_profile_status_self_update.sql](file:///d:/Internship/supabase/migrations/012_lock_profile_status_self_update.sql).
+- **Direct `auth.uid()` RLS Gaps (`012` live baseline):** `test_013_matrix.mjs` confirmed **`T4`: Disabled student can still READ own profile (`HTTP 200`, row returned)**, and historical `012` still contains an inline subquery in `profiles_self_update`, role-only check in `reviews_mentor_insert`, unlocked protected task columns, and client `audit_logs` insert for active users. **Forward-only corrective migration ready (do NOT edit applied `012`):** [013_security_definer_guards_and_rls_hardening.sql](file:///d:/Internship/supabase/migrations/013_security_definer_guards_and_rls_hardening.sql).
 
 ---
 
@@ -61,7 +61,7 @@
 
 ## 6. Exact Remaining Founder Actions
 
-1. **Run [012_lock_profile_status_self_update.sql](file:///d:/Internship/supabase/migrations/012_lock_profile_status_self_update.sql)** in Supabase SQL Editor.
+1. **Run [013_security_definer_guards_and_rls_hardening.sql](file:///d:/Internship/supabase/migrations/013_security_definer_guards_and_rls_hardening.sql)** in Supabase SQL Editor *(forward-only — `012` is already live!)*, then notify so we re-verify `T1–T7` live.
 2. **Switch GitHub repository to Private** (`shivamsahu213-spec/internship`).
 3. **Rotate `SUPABASE_SERVICE_ROLE_KEY`** and update Vercel + `.env.local`.
 4. **Configure custom SMTP**, optional **free-tier Upstash Redis** env vars, **DB backups/PITR**, and **staging Supabase (`synostack-campus-staging`)**.

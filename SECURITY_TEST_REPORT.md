@@ -32,6 +32,21 @@
 
 ---
 
+## 4. Migration `012` Live Baseline JWT Test Results (2026-12-26)
+
+Executed via `test_013_matrix.mjs` using 3 temporary synthetic accounts (deleted afterward, `0` residual rows):
+
+| Test | Live Result (`012` Baseline) | Status | Notes |
+| --- | --- | :---: | --- |
+| T1: Active student updates permitted field (`bio`) | `HTTP 200` (updated cleanly, no recursion) | **PASS** | `013` removes inline subquery completely |
+| T2: Student attempts `role_code` escalation | `HTTP 403 / 42501` | **PASS** | `013` adds trigger lock on `role_code`, `role_id`, `email`, etc. |
+| T3: Student attempts `account_status` change | `HTTP 403 / 42501` | **PASS** | `013` adds trigger lock |
+| T4: Disabled student reads own profile | **`HTTP 200` (row returned!)** | **FAIL → Fix Ready (`013`)** | `profiles_self_read` lacked `is_active_user()` |
+| T5: Ordinary student fabricates `audit_log` | `HTTP 403 / 42501` | **PASS** | `013` removes non-admin insert entirely + blocks `UPDATE` |
+| T6: Active admin reads `audit_logs` | `HTTP 200, rows=1` | **PASS** | Preserved |
+| T7: Disabled student attempts self-reactivation | `HTTP 200, []` (`0` rows changed) | **PASS** | Confirmed status stayed `Disabled` |
+| Mentor / Task assignment negative tests | Pending staging users + `013` applied | **PENDING** | Re-run after `013` is applied & staging ready |
+
 ## 3. Not Yet Tested (Requires Isolated Staging Supabase Project)
 
 Because no separate staging Supabase credentials (`synostack-campus-staging`) have been supplied yet, the following **multi-user authenticated browser/API tests were intentionally NOT run against production**:

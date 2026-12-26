@@ -37,6 +37,17 @@
 1. **`supabase/migrations/010_forward_rpc_least_privilege.sql`** — enforces `account_status = 'Active'` across all 5 RLS helpers (revoking `anon`), adds internal `Active super_admin` check to `publish_program_version`, pins `search_path` on triggers.
 2. **`supabase/migrations/011_disable_fictional_college_links.sql`** — disables `registration_link_active` on `SIET2026`, `DVCE2026`, `NST2026`, `KWEC2026` (**preserves `SIET2026` and both student enrollments untouched**).
 
+## New Forward-Only Migration `013` (Migration `012` Already Live)
+
+Live probing confirmed `012_lock_profile_status_self_update.sql` is **already applied** (suspended self-reactivation returned `HTTP 200 | []`, status remained `Suspended`). Do **not** edit historical `012`. Run **[013_security_definer_guards_and_rls_hardening.sql](file:///d:/Internship/supabase/migrations/013_security_definer_guards_and_rls_hardening.sql)** to add:
+- `public.is_active_user()` (`SECURITY DEFINER`, `search_path=public`, `authenticated/service_role` only).
+- `public.mentor_enrollment_ids()` (`SECURITY DEFINER`, `search_path=public`, `authenticated/service_role` only).
+- `public.guard_profile_protected_columns()` `BEFORE UPDATE` trigger (locks `id`, `role_id`, `role_code`, `email`, `account_status`, `deleted_at`, `college_code_entered`, `created_at`) + zero-recursion `profiles_self_update` & `profiles_self_read`.
+- Strict assignment-scoped `reviews_mentor_insert` & `reviews_student_read`.
+- `public.guard_task_protected_columns()` `BEFORE UPDATE` trigger + explicit `WITH CHECK` on `tasks_student_update_own` (restricts student status transitions to `To Do / In Progress / Submitted`).
+- `audit_admin_insert` restricted strictly to `public.is_super_admin()` + `public.prevent_immutable_update()` trigger blocking `UPDATE` on `audit_logs`.
+- `public.is_active_user()` applied to **13** remaining direct `auth.uid()` RLS & private storage policies (leaving legitimate public reads intact).
+
 ### Lock Ordering & Deadlock Safety Review
 - `activate_enrollment_idempotent` locks `enrollments` → `batches` (`FOR UPDATE`). Because `batches` is only locked per single `batch_id` inside activation (never in multi-batch cycles), recommend keeping any future batch-transfer RPC locking `enrollments` → `batches` (ordered by `id ASC` if touching two batches).
 - `publish_program_version` locks target `program_versions` row → previous `is_current=true` row (`FOR UPDATE`), preventing simultaneous publication races alongside unique index `idx_program_versions_one_current`.

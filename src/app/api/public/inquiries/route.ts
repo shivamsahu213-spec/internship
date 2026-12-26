@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rate-limit";
 
 const inquirySchema = z.object({
   collegeName: z.string().min(2).max(200),
@@ -15,6 +16,11 @@ const inquirySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rl = await checkRateLimit(req, { bucket: "public-inquiries", limit: 10, windowSeconds: 900 });
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl, "Too many inquiries submitted recently. Please try again shortly.");
+  }
+
   const parsed = inquirySchema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid inquiry details." }, { status: 400 });

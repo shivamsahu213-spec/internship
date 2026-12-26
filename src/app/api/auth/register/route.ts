@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAppMode } from "@/lib/config";
 import { checkProgramReadiness } from "@/lib/program-readiness";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
@@ -21,28 +22,12 @@ const registerSchema = z.object({
   consent: z.literal(true),
 });
 
-// Lightweight per-IP sliding window guard (serverless instance scoped; complement with edge WAF/CAPTCHA in prod)
-const regWindow = new Map<string, { count: number; resetAt: number }>();
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  const entry = regWindow.get(key);
-  if (!entry || now > entry.resetAt) {
-    regWindow.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
-    return true;
-  }
-  if (entry.count >= 10) return false;
-  entry.count += 1;
-  return true;
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json(
-        { error: "Too many registration attempts. Please try again later." },
-        { status: 429, headers: { "Retry-After": "900" } }
-      );
+    // College-campus NAT friendly limit (25 registrations / 15 min / IP; distributed when Upstash configured)
+    const rl = await checkRateLimit(req, { bucket: "auth-register", limit: 25, windowSeconds: 900 });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl, "Too many registration attempts from this network. Please wait a few minutes and try again.");
     }
 
     const body = await req.json();

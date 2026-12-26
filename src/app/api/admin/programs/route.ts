@@ -22,7 +22,13 @@ export async function GET() {
   if (!admin) return NextResponse.json({ error: "DB unavailable" }, { status: 500 });
   const { data, error } = await admin.from("programs").select("*").is("deleted_at", null).order("category").order("title");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ programs: data ?? [] });
+  const enriched = await Promise.all(
+    (data ?? []).map(async (p) => {
+      const readiness = await checkProgramReadiness(admin, p.id);
+      return { ...p, readiness };
+    })
+  );
+  return NextResponse.json({ programs: enriched });
 }
 
 export async function PATCH(req: NextRequest) {

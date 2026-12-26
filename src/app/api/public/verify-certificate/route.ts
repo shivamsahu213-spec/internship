@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const rl = await checkRateLimit(req, { bucket: "verify-cert", limit: 30, windowSeconds: 300 });
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl, "Too many verification lookups. Please wait a few minutes.");
+  }
+
   const code = req.nextUrl.searchParams.get("code")?.trim();
   if (!code) {
     return NextResponse.json({ error: "Certificate code is required." }, { status: 400 });

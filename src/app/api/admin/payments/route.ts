@@ -110,6 +110,32 @@ export async function PATCH(req: NextRequest) {
   }
 
   const { paymentId, verificationStatus, refundedAmountPaise, adminNotes } = parsed.data;
+  // Fetch current payment state to prevent duplicate verification & invalid refund amounts
+  const { data: existingPay } = await admin
+    .from("manual_payments")
+    .select("id, payment_ref, verification_status, amount_received_paise")
+    .eq("id", paymentId)
+    .maybeSingle();
+
+  if (!existingPay) {
+    return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  }
+  if (existingPay.verification_status === "Verified" && verificationStatus === "Verified") {
+    return NextResponse.json(
+      { error: "This payment has already been verified." },
+      { status: 409 }
+    );
+  }
+  if (
+    refundedAmountPaise !== undefined &&
+    refundedAmountPaise > Number(existingPay.amount_received_paise ?? 0)
+  ) {
+    return NextResponse.json(
+      { error: "Refund amount cannot exceed received payment amount." },
+      { status: 400 }
+    );
+  }
+
   const { data: updated, error } = await admin
     .from("manual_payments")
     .update({
